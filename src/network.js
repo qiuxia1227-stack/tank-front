@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const listeners=new Set();let ws=null,playerId=null,token=localStorage.getItem('sf_reconnect_token')||null,roomCode=localStorage.getItem('sf_reconnect_room')||null,sequence=0,lastState=null,retryCount=0,manualClose=false;
- let configured=window.SF_SERVER_URL||localStorage.getItem('sf_server_url')||'';
+ let configured=window.SF_SERVER_URL||localStorage.getItem('sf_server_url')||'https://steel-frontier-coop.onrender.com';
  function emit(event){for(const fn of listeners)fn(event);}
  function connect(){return new Promise((resolve,reject)=>{if(!configured){reject(new Error('尚未配置多人服务器地址'));return;}const url=configured.replace(/^http:/,'ws:').replace(/^https:/,'wss:').replace(/\/$/,'');ws=new WebSocket(url);let settled=false;ws.addEventListener('open',()=>{if(!settled){settled=true;resolve();}});ws.addEventListener('error',()=>{if(!settled){settled=true;reject(new Error('无法连接多人服务器'));}});ws.addEventListener('message',e=>{let m;try{m=JSON.parse(e.data)}catch{return;}if(m.playerId){playerId=m.playerId;if(m.token){token=m.token;localStorage.setItem('sf_reconnect_token',token);}}if(m.room?.code){roomCode=m.room.code;localStorage.setItem('sf_reconnect_room',roomCode);}if(m.state)lastState=m.state;if(m.type==='state')lastState=m.state;emit(m);});ws.addEventListener('close',()=>{emit({type:'disconnected'});if(!manualClose&&token&&roomCode&&retryCount<8){const attempt=++retryCount;setTimeout(async()=>{try{await connect();if(ws?.readyState===1){ws.send(JSON.stringify({type:'reconnect',code:roomCode,token}));retryCount=0;}}catch{}},Math.min(12000,1000*attempt));}});});}
  async function ensure(){if(ws&&ws.readyState===1)return;await connect();}
