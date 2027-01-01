@@ -1,22 +1,186 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101713">
-<title>钢铁战线 | STEEL FRONTIER</title><link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101713">
+<title>钢铁战线 | STEEL FRONTIER</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark">SF</span><div><strong>钢铁战线</strong><small>STEEL FRONTIER · TACTICAL COMBAT</small></div></div><div class="top-actions"><span class="live"><i></i> 单人训练场</span><button id="pauseBtn" class="icon-btn" aria-label="暂停">Ⅱ</button></div></header>
-  <main class="game-shell"><canvas id="game" aria-label="坦克战场"></canvas>
-    <section class="hud"><div class="mission"><small>当前任务 / OPERATION</small><strong>钢铁黎明</strong><span>清除敌方装甲单位</span></div><div class="stats"><div><small>击毁目标</small><b id="kills">00 <em>/ 08</em></b></div><div><small>战场等级</small><b>训练区 <em>01</em></b></div></div><div class="health"><div class="health-label"><span>装甲完整度</span><b id="hpText">100%</b></div><div class="health-track"><i id="hpBar"></i></div><div id="buffHud" class="buff-hud"></div></div></section>
-    <div id="levelSelect" class="overlay hidden"><div class="panel level-panel"><small>CAMPAIGN SELECT</small><h2>选择作战区域</h2><p>完成当前关卡以解锁下一行动。</p><div id="levelList" class="level-list"></div><button id="levelBack" class="primary">返回主菜单</button></div></div>
-    <div id="banner" class="banner"><img class="hero-tank" src="assets/tank-art.png" alt="钢铁战线主战坦克"><span class="eyebrow">TACTICAL COMBAT SIMULATION</span><h1>钢铁战线</h1><p>锁定目标 · 推进 · 歼灭</p><button id="startBtn" class="primary">选择关卡 <span>↗</span></button><button id="coopBtn" class="secondary">合作联机</button><small>建议横屏体验 · WASD 移动 · 鼠标瞄准 · 空格射击</small></div>
-    <div id="pauseOverlay" class="overlay hidden"><div class="panel"><small>FIELD CONTROL</small><h2>战场暂停</h2><p>当前训练进度已冻结。</p><button id="resumeBtn" class="primary">继续作战</button></div></div>
-    <div id="endOverlay" class="overlay hidden"><div class="panel"><small>MISSION REPORT</small><h2 id="endTitle">任务结束</h2><p id="endText">训练数据已记录。</p><button id="retryBtn" class="primary">重新部署</button></div></div>
-    <div id="coopOverlay" class="overlay hidden"><div class="panel coop-panel"><small>CO-OP NETWORK</small><h2>合作作战</h2><p>创建房间邀请同学，或输入房间码加入。</p><input id="roomName" maxlength="16" placeholder="你的代号（可选）" aria-label="玩家代号"><div class="coop-actions"><button id="createRoomBtn" class="primary">创建房间</button><button id="joinRoomBtn" class="secondary">加入房间</button></div><input id="roomCodeInput" maxlength="6" placeholder="输入 6 位房间码" aria-label="房间码"><div id="roomStatus" class="room-status">等待连接服务器</div><div class="coop-actions"><button id="copyRoomBtn" class="secondary" disabled>复制房间码</button><button id="startCoopBtn" class="primary" disabled>开始合作</button></div><button id="closeCoopBtn" class="secondary">返回</button></div></div>
-    <div class="mobile-controls"><div class="stick-wrap" id="moveStick"><span class="stick-label">MOVE</span><div class="stick-base"><i class="stick-knob"></i></div></div><div class="right-controls"><div class="stick-wrap aim-wrap" id="aimStick"><span class="stick-label">AIM</span><div class="stick-base"><i class="stick-knob"></i></div></div><button id="fireBtn" class="fire-btn">FIRE</button></div></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">SF</span>
+      <div>
+        <strong>钢铁战线</strong>
+        <small>STEEL FRONTIER · TACTICAL COMBAT</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="live"><i></i> 单人训练场</span>
+      <button id="pauseBtn" class="icon-btn" aria-label="暂停">Ⅱ</button>
+    </div>
+  </header>
+
+  <main class="game-shell">
+    <canvas id="game" aria-label="坦克战场"></canvas>
+
+    <section class="hud">
+      <div class="mission">
+        <small>当前任务 / OPERATION</small>
+        <strong>钢铁黎明</strong>
+        <span>清除敌方装甲单位</span>
+      </div>
+      <div class="stats">
+        <div><small>击毁目标</small><b id="kills">00 <em>/ 08</em></b></div>
+        <div><small>战场等级</small><b>训练区 <em>01</em></b></div>
+      </div>
+      <div class="health">
+        <div class="health-label">
+          <span>装甲完整度</span>
+          <b id="hpText">100%</b>
+        </div>
+        <div class="health-track"><i id="hpBar"></i></div>
+        <div id="buffHud" class="buff-hud"></div>
+      </div>
+    </section>
+
+    <div id="levelSelect" class="overlay hidden">
+      <div class="panel level-panel">
+        <small>CAMPAIGN SELECT</small>
+        <h2>选择作战区域</h2>
+        <p>完成当前关卡以解锁下一行动。</p>
+        <div id="levelList" class="level-list"></div>
+        <button id="levelBack" class="primary">返回主菜单</button>
+      </div>
+    </div>
+
+    <div id="banner" class="banner">
+      <img class="hero-tank" src="assets/tank-art.png" alt="钢铁战线主战坦克">
+      <span class="eyebrow">TACTICAL COMBAT SIMULATION</span>
+      <h1>钢铁战线</h1>
+      <p>锁定目标 · 推进 · 歼灭</p>
+      <button id="startBtn" class="primary">选择关卡 <span>↗</span></button>
+      <button id="multiOpen" class="secondary">合作联机</button>
+      <small>建议横屏体验 · WASD 移动 · 鼠标瞄准 · 空格射击</small>
+    </div>
+
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel">
+        <small>FIELD CONTROL</small>
+        <h2>战场暂停</h2>
+        <p>当前训练进度已冻结。</p>
+        <button id="resumeBtn" class="primary">继续作战</button>
+      </div>
+    </div>
+
+    <div id="endOverlay" class="overlay hidden">
+      <div class="panel">
+        <small>MISSION REPORT</small>
+        <h2 id="endTitle">任务结束</h2>
+        <p id="endText">训练数据已记录。</p>
+        <button id="retryBtn" class="primary">重新部署</button>
+      </div>
+    </div>
+
+    <!-- 多人合作界面 -->
+    <div id="multiPanel" class="overlay hidden">
+      <div class="panel coop-panel">
+        <small>CO-OP NETWORK</small>
+        <h2>多人合作作战</h2>
+        <p>创建房间邀请队友，或输入队友提供的六位房间码。</p>
+
+        <label for="serverUrl">多人服务器地址</label>
+        <input
+          id="serverUrl"
+          type="url"
+          placeholder="https://steel-frontier-coop.onrender.com"
+          autocomplete="url"
+        >
+
+        <label for="multiName">玩家代号</label>
+        <input
+          id="multiName"
+          type="text"
+          maxlength="16"
+          placeholder="输入你的游戏代号"
+        >
+
+        <div class="coop-actions">
+          <button id="createRoom" class="primary">创建房间</button>
+        </div>
+
+        <div class="join-area">
+          <label for="roomCode">加入已有房间</label>
+          <input
+            id="roomCode"
+            type="text"
+            maxlength="6"
+            placeholder="输入六位房间码"
+            autocomplete="off"
+          >
+          <button id="joinRoom" class="secondary">加入房间</button>
+        </div>
+
+        <div id="multiStatus" class="room-status">
+          请填写服务器地址，然后创建房间或加入房间。
+        </div>
+
+        <div id="lobbyBox" class="lobby-box hidden">
+          <div class="room-code-line">
+            <span>当前房间码</span>
+            <strong id="roomCodeShow">------</strong>
+          </div>
+
+          <div class="lobby-heading">队伍成员</div>
+          <div id="playerList" class="player-list"></div>
+
+          <div class="coop-actions">
+            <button id="copyRoom" class="secondary">复制房间码</button>
+            <button id="beginCoop" class="primary" disabled>等待房主开始</button>
+          </div>
+        </div>
+
+        <button id="multiBack" class="secondary">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 手机操作区域 -->
+    <div class="mobile-controls">
+      <div class="stick-wrap" id="moveStick">
+        <span class="stick-label">MOVE</span>
+        <div class="stick-base"><i class="stick-knob"></i></div>
+      </div>
+
+      <div class="right-controls">
+        <div class="stick-wrap aim-wrap" id="aimStick">
+          <span class="stick-label">AIM</span>
+          <div class="stick-base"><i class="stick-knob"></i></div>
+        </div>
+        <button id="fireBtn" class="fire-btn">FIRE</button>
+      </div>
+    </div>
+
     <div class="crosshair" id="crosshair"></div>
   </main>
-  <footer><span><i class="dot"></i> SYSTEM READY</span><span>BUILD 0.3.0 · CORE COMBAT REWORK</span></footer>
-</div><script src="src/levels.js"></script><script src="src/network.js"></script><script src="src/items.js"></script><script src="src/audio.js"></script><script src="src/game.js"></script>
-</body></html>
+
+  <footer>
+    <span><i class="dot"></i> SYSTEM READY</span>
+    <span>STEEL FRONTIER · CO-OP PREVIEW</span>
+  </footer>
+</div>
+
+<!-- 游戏基础模块 -->
+<script src="src/levels.js"></script>
+<script src="src/network.js"></script>
+<script src="src/items.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/game.js"></script>
+
+<!-- 多人合作模块：必须在 network.js 和 game.js 之后加载 -->
+<script src="src/multiplayer.js"></script>
+
+</body>
+</html>
