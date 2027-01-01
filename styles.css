@@ -25,3 +25,86 @@
 
 /* v0.7 cooperative lobby */
 .secondary{border:1px solid #60735d;background:#1b2a20;color:#e8eee8;font-weight:800;letter-spacing:1px;padding:11px 18px;border-radius:4px;min-width:130px}.coop-panel{width:min(420px,92%);max-height:90%;overflow:auto}.coop-panel input{display:block;width:100%;margin:10px 0;padding:13px;border:1px solid #53674c;border-radius:4px;background:#0d1711;color:#eef5e9;font:inherit}.coop-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0}.room-status{min-height:42px;padding:10px;border:1px solid #354b39;background:#0c1510;border-radius:4px;color:#b8c9b7;font-size:12px;overflow-wrap:anywhere}.coop-panel button:disabled{opacity:.45}.remote-tag{position:absolute;right:12px;top:70px;padding:6px 9px;background:#101914d9;border:1px solid #63765a;border-radius:4px;font-size:10px;color:#cce68c;z-index:2}
+/* Multiplayer lobby layout */
+.coop-panel label {
+  display: block;
+  margin: 10px 0 5px;
+  text-align: left;
+  color: #b9c8b8;
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+
+.coop-panel input {
+  box-sizing: border-box;
+}
+
+.lobby-box {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #53674c;
+  background: #0d1711;
+  border-radius: 5px;
+  text-align: left;
+}
+
+.room-code-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px;
+  border-bottom: 1px solid #304137;
+}
+
+.room-code-line span,
+.lobby-heading {
+  font-size: 11px;
+  color: #aab9aa;
+}
+
+.room-code-line strong {
+  font-size: 20px;
+  letter-spacing: 4px;
+  color: #d8ed91;
+}
+
+.lobby-heading {
+  margin: 12px 0 7px;
+}
+
+.player-list {
+  display: grid;
+  gap: 6px;
+}
+
+.lobby-player {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  background: #17241b;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #e8eee8;
+}
+
+.lobby-player em {
+  font-style: normal;
+  color: #a8c77a;
+}
+
+.join-area {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid #354b39;
+  border-radius: 4px;
+}
+
+.join-area .secondary {
+  width: 100%;
+}
+
+#multiBack {
+  width: 100%;
+  margin-top: 10px;
+}
