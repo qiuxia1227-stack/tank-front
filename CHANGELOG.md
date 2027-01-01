@@ -40,3 +40,11 @@
 
 ### Validation limitations
 - This release has not been play-tested in a real browser or on iPhone. The AI trajectory diagnostic is available, but the required 30-second trajectory comparison has not been performed. Web Audio playback has not been heard/verified on iOS Safari.
+
+
+## v0.7.0 — Cooperative networking preview
+- Added Node.js WebSocket room server with room creation/joining, host start control, up to four players and disconnect cleanup.
+- Added in-game co-op lobby and room-code sharing.
+- Added host snapshots and guest input relay for cooperative play preview.
+- Added Render deployment blueprint and Node package scripts.
+- Limitations: host-prioritized enemy AI, incomplete shared pickup semantics, no reconnect/resume, no matchmaking/accounts, no anti-cheat audit, and no real multi-device QA.

@@ -1,6 +1,6 @@
 # 钢铁战线 / STEEL FRONTIER
 
-**v0.6.0 — Four-Mission Single-Player Campaign**
+**v0.7.0 — Cooperative Room Networking Preview**
 
 A mobile-first, top-down tank combat prototype built with Canvas 2D, HTML and CSS. No build step or external runtime dependency is required.
 
@@ -94,3 +94,14 @@ Not yet included: 10+ distinct authored missions, multiple map layouts, collecti
 - Source inventory: confirmed the six original project entries, including the five requested project files and the existing tank illustration.
 - JavaScript syntax: see the exact Node.js commands and results recorded with this release. Syntax checks do not prove gameplay correctness.
 - Not performed: real browser play-through, iPhone/iOS Safari audio playback test, 30-second per-role trajectory capture/visual comparison, and balance/performance testing.
+
+
+## v0.7.0 cooperative networking preview
+
+- Added a Node.js + WebSocket service (`server.js`) with room creation, six-character room codes, join/leave, host start control, up to four connected players, input relay and host-to-client world snapshots.
+- Added a cooperative lobby in the browser client. The room host runs the campaign simulation and publishes snapshots; guests receive host snapshots and send movement/aim/fire input.
+- The co-op service must be deployed to a Node-capable host. GitHub Pages alone cannot run the WebSocket server. The same Node service serves the game and `/ws`, so opening its HTTPS URL uses secure WebSockets automatically.
+- Start locally with `npm install` then `npm start`; open `http://localhost:3000`. Health endpoint: `/health`.
+- Room capacity: 4. Room codes are temporary and disappear when all players leave. This is a prototype, not a hardened public service.
+- **Important limitations:** host-authoritative prototype synchronization is implemented, but enemy targeting prioritizes the host player; shared pickup handling, reconnect/resume, persistent accounts, matchmaking, anti-cheat hardening and real-world multi-device QA are not complete.
+- Not performed: two-device live network gameplay test, mobile Safari testing, load testing, security audit or production uptime validation.

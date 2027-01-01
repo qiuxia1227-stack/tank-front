@@ -22,3 +22,6 @@
 .buff{display:inline-block;padding:3px 5px;border-radius:3px;background:#17251edc;border:1px solid #78965a;color:#e5f3c8;font-size:8px;white-space:nowrap}
 .buff.shield{border-color:#70cfff;color:#a8e6ff}.buff.damage{border-color:#ffc46d;color:#ffd69b}.buff.speed{border-color:#c5ed75;color:#ddf6a5}
 @media(max-width:700px){.level-list{grid-template-columns:1fr}.level-card{min-height:72px}.level-panel{padding:18px}}
+
+/* v0.7 cooperative lobby */
+.secondary{border:1px solid #60735d;background:#1b2a20;color:#e8eee8;font-weight:800;letter-spacing:1px;padding:11px 18px;border-radius:4px;min-width:130px}.coop-panel{width:min(420px,92%);max-height:90%;overflow:auto}.coop-panel input{display:block;width:100%;margin:10px 0;padding:13px;border:1px solid #53674c;border-radius:4px;background:#0d1711;color:#eef5e9;font:inherit}.coop-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0}.room-status{min-height:42px;padding:10px;border:1px solid #354b39;background:#0c1510;border-radius:4px;color:#b8c9b7;font-size:12px;overflow-wrap:anywhere}.coop-panel button:disabled{opacity:.45}.remote-tag{position:absolute;right:12px;top:70px;padding:6px 9px;background:#101914d9;border:1px solid #63765a;border-radius:4px;font-size:10px;color:#cce68c;z-index:2}
