@@ -1,12 +1,12 @@
 'use strict';
 /* Copyright-free synthesized effects. Audio starts only after a user gesture. */
 window.SFAudio = (() => {
- let ctx=null, master=null, ambient=null, enabled=true, started=false, muted=localStorage.getItem('sf_muted')==='1';let musicBass=null,musicPulse=null;
+ let ctx=null, master=null, ambient=null, enabled=true, started=false;
  function init(){
   if(!enabled) return false;
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC) return false;
-  if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=muted?0:.22;master.connect(ctx.destination);}
+  if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);}
   if(ctx.state==='suspended') ctx.resume();
   if(!started){started=true; startAmbient();}
   return true;
@@ -31,15 +31,11 @@ window.SFAudio = (() => {
   if(!ctx||ambient)return;
   const osc=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
   osc.type='sawtooth';osc.frequency.value=48;g.gain.value=.012;lfo.frequency.value=.17;lg.gain.value=5;
-  lfo.connect(lg);lg.connect(osc.frequency);osc.connect(g);g.connect(master);osc.start();lfo.start();
-  const bass=ctx.createOscillator(),bg=ctx.createGain(),pulse=ctx.createOscillator(),pg=ctx.createGain();bass.type='triangle';bass.frequency.value=55;bg.gain.value=.012;pulse.type='sine';pulse.frequency.value=27.5;pg.gain.value=.006;bass.connect(bg);bg.connect(master);pulse.connect(pg);pg.connect(master);bass.start();pulse.start();musicBass=bass;musicPulse=pulse;ambient={osc,lfo};
+  lfo.connect(lg);lg.connect(osc.frequency);osc.connect(g);g.connect(master);osc.start();lfo.start();ambient={osc,lfo};
  }
  const api={
   unlock(){init();},
-  setMuted(value){muted=!!value;localStorage.setItem('sf_muted',muted?'1':'0');if(master)master.gain.value=muted?0:.22;},
-  isMuted(){return muted;},
   fire(){tone(170,.09,'sawtooth',.12,65);noise(.045,.045,1800);},
-  track(){noise(.075,.025,240);tone(58,.07,'triangle',.018,42);},
   hit(){tone(420,.07,'triangle',.11,160);noise(.06,.08,1300);},
   explosion(){noise(.34,.22,480);tone(95,.32,'sawtooth',.15,32);},
   pickup(){tone(520,.08,'sine',.12,760);tone(760,.12,'sine',.1,1040);},

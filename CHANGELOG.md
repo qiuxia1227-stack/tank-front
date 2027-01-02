@@ -1,24 +1,5 @@
 # Changelog
 
-## v0.7.0-preview.3 — Reconnect and simulation fixes
-
-- 修复战斗中断线重连：恢复服务器快照，避免大厅事件覆盖战斗画面。
-- 重连时重置客户端输入序号基线，清除过期输入。
-- 服务端输入超时后停止玩家移动与开火。
-- 补齐服务端护盾拾取、伤害吸收和状态快照。
-- 新增重连、输入超时和护盾行为测试；当前共 10 项单元测试通过。
-- 尚未完成真实 WebSocket 依赖安装、双浏览器端到端测试、iPhone 真机测试或云端部署。
-
-## v0.7.0-preview.1 — Cooperative multiplayer foundation
-
-- 保留 v0.6.0 原有单人 HTML/CSS/JavaScript、四关数据、素材、道具、音效和本地进度代码。
-- 新增 Node.js + ws 服务端入口、房间管理、玩家身份、消息校验和 25Hz 服务端战斗模拟。
-- 新增多人创建/加入房间 UI、房间码、等待大厅和房主开始权限。
-- 新增独立多人客户端输入与服务器状态渲染。
-- 新增服务器房间与模拟单元测试。
-- 状态：开发预览版。尚未完成公开云端部署、真实双浏览器端到端验证、iPhone 真机测试和完整单人回归测试。
-
-
 ## 0.3.0
 - Combat rendering pass: layered tank hull, independent turret, metallic gradients, track-link details, muzzle flash and projectile trails.
 - Added generated tank artwork to the title screen.
@@ -61,33 +42,9 @@
 - This release has not been play-tested in a real browser or on iPhone. The AI trajectory diagnostic is available, but the required 30-second trajectory comparison has not been performed. Web Audio playback has not been heard/verified on iOS Safari.
 
 
-## v0.8.0 integrated preview (2027-01-02)
-
-- Added missions 5–6, dynamic campaign progression, capped permanent damage/armor upgrades, and first-win/Boss-kill achievement flags.
-- Added server-authoritative PvP rooms, alternating teams, opponent-only damage, team-elimination victory, and quick-join.
-- Preserved the existing cooperative room flow, reconnect token storage, server input validation, and fire cooldown.
-- Integrated generated vehicle/fortification sprites into single-player and multiplayer rendering, retaining procedural fallback.
-- Added low-health vignette, hit flash, screen shake, synthesized engine-track rumble, and a dark ambient music layer.
-- Local checks: syntax validation and 14 unit tests pass. Browser and live Render end-to-end checks remain outstanding.
-
-
-## v0.9.0-preview.2 — 10 missions, upgrade picker, achievements, mute
-
-- Expanded the single-player campaign from six to ten authored missions; missions 1–6 are retained unchanged.
-- Added three selectable permanent upgrades after victory: firepower, armor and movement speed. If the player redeploys without choosing, firepower is upgraded by default.
-- Added first-victory and command-tank achievement indicators on the title banner.
-- Added a synthesized-audio mute toggle persisted as `sf_muted`; no external audio files or dependencies were added.
-- Fixed HP UI percentage calculation for damage and healing, and derive 4×4 atlas cell dimensions from the loaded image.
-- Multiplayer battle props are drawn only in co-op, not PvP.
-- Updated campaign list scrolling and two-column layout for ten missions.
-- No server-side logic or existing test logic was changed.
-
-
-## 0.10.0 visual code integration (draft)
-
-- Added explicit atlas sprite metadata and high-quality sprite sampling.
-- Increased tank rendering scale, added ground shadows, independent turret rendering, and removed full-hull rotation for atlas sprites.
-- Rebuilt the terrain cache with soil/grass mottling, road wear, ruts, craters, scorch marks, and vignette.
-- Replaced obstacle blocks with atlas prop rendering and pickup glyphs with vector pictograms plus pulse glow.
-- Multiplayer continues to call the shared single-player tank renderer and uses sprite props when available.
-- Not yet released; new generated atlas binary remains pending repository upload and runtime QA.
+## v0.7.0 — Cooperative networking preview
+- Added Node.js WebSocket room server with room creation/joining, host start control, up to four players and disconnect cleanup.
+- Added in-game co-op lobby and room-code sharing.
+- Added host snapshots and guest input relay for cooperative play preview.
+- Added Render deployment blueprint and Node package scripts.
+- Limitations: host-prioritized enemy AI, incomplete shared pickup semantics, no reconnect/resume, no matchmaking/accounts, no anti-cheat audit, and no real multi-device QA.

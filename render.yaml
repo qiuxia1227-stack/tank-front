@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: steel-frontier-server
+    name: steel-frontier-coop
     runtime: node
     plan: free
     buildCommand: npm install
