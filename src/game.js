@@ -8,8 +8,9 @@ tankAtlas.onload=()=>{tankAtlasReady=true;terrainCache=null;};
 let tankAtlasReady=false;
 function spriteRect(id){
  const s=window.SFAssets?.get(id);if(!s||!tankAtlas.complete||!tankAtlas.naturalWidth||!tankAtlas.naturalHeight)return null;
- const sx=s.sx/1536*tankAtlas.naturalWidth,sy=s.sy/1024*tankAtlas.naturalHeight;
- const sw=s.sw/1536*tankAtlas.naturalWidth,sh=s.sh/1024*tankAtlas.naturalHeight,ins=s.inset||2;
+ const base=window.SFAssets?.base||{width:1536,height:1024};
+ const sx=s.sx/base.width*tankAtlas.naturalWidth,sy=s.sy/base.height*tankAtlas.naturalHeight;
+ const sw=s.sw/base.width*tankAtlas.naturalWidth,sh=s.sh/base.height*tankAtlas.naturalHeight,ins=s.inset??1;
  return {s,sx:sx+ins,sy:sy+ins,sw:Math.max(1,sw-ins*2),sh:Math.max(1,sh-ins*2)};
 }
 function drawSprite(id,x,y,w,h,opts={}){
@@ -19,14 +20,7 @@ function drawSprite(id,x,y,w,h,opts={}){
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.drawImage(tankAtlas,r.sx,r.sy,r.sw,r.sh,x-w*r.s.anchor.x,y-h*r.s.anchor.y,w,h);
  c.restore();return true;
-}){
- const r=spriteRect(id);if(!r)return false;
- ctx.save();ctx.globalAlpha=opts.alpha??1;
- if(opts.shadow!==false){ctx.fillStyle='rgba(0,0,0,.40)';ctx.beginPath();ctx.ellipse(x+(opts.shadowX||0),y+(opts.shadowY||8),w*.43,h*.20,0,0,TAU);ctx.fill();}
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.drawImage(tankAtlas,r.sx,r.sy,r.sw,r.sh,x-w*r.s.anchor.x,y-h*r.s.anchor.y,w,h);
- ctx.restore();return true;
-}
+
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),norm=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let W=0,H=0,dpr=1,last=0,running=false,paused=false,gameOver=false,elapsed=0,kills=0,stage=1,currentLevel=1,shake=0,trackClock=0,player,bullets=[],enemies=[],particles=[],obstacles=[],pickups=[],keys={},pointer={x:0,y:0,down:false,active:false},moveInput={x:0,y:0},aimInput={x:0,y:0},touches=new Map(),fireHeld=false;
 const world={w:1500,h:1000};
@@ -226,7 +220,7 @@ function clearShot(a,b){return !lineBlocked(a.x,a.y,b.x,b.y)}
 let cam={x:0,y:0,scale:1};function screenToWorld(x,y){return{x:x/cam.scale+cam.x,y:y/cam.scale+cam.y}}
 function drawTank(t,enemy=false,targetCtx=ctx){
  const c=targetCtx,role=t.boss?'boss':(t.role==='heavy'?'heavy':t.role==='assault'?'assault':'scout');
- const spriteId=enemy?role:'player',size=t.boss?180:Math.max(112,Math.min(140,124*(t.sizeScale||1))),h=size*.68,r=spriteRect(spriteId);
+ const spriteId=enemy?(t.role==='tactical'?'assault':role):'player',size=t.boss?180:Math.max(112,Math.min(140,124*(t.sizeScale||1))),h=size*.68,r=spriteRect(spriteId);
  if(r){c.save();c.translate(t.x,t.y);const lean=Math.sin((t.angle||0)*.5)*.035;c.transform(1,lean,-lean*.35,1,0,0);
   c.fillStyle='rgba(0,0,0,.42)';c.beginPath();c.ellipse(4,10,size*.43,h*.19,0,0,TAU);c.fill();
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(tankAtlas,r.sx,r.sy,r.sw,r.sh,-size*r.s.anchor.x,-h*r.s.anchor.y,size,h);c.restore();
@@ -266,16 +260,18 @@ function buildTerrainCache(){
  x.globalAlpha=1;return c;
 }
 function drawBattleProps(targetCtx=ctx){
- const props=[['sandbag',300,340,150,92],['bunker',1060,330,164,110],['crate',560,760,92,70],['barrel',1250,700,74,66],['radar',1180,190,118,100],['ruins',190,760,176,126],['hedgehog',760,260,112,76],['wreck',900,820,150,100]];
+ const props=[['sandbag',300,340,150,92],['bunker',1060,330,164,110],['crate',560,760,92,70],['barrel',1250,700,74,66],['ruins',190,760,176,126],['hedgehog',760,260,112,76],['crater',1180,190,118,74],['crate',900,820,86,66]];
  for(const [id,x,y,w,h] of props)drawSprite(id,x,y,w,h,{shadowY:10,ctx:targetCtx});
 }
 function drawPickup(item,time=0,targetCtx=ctx){
  const c=targetCtx,color=({heal:'#79d88a',shield:'#70cfff',damage:'#ffb65b',speed:'#b6e66b'})[item.type]||'#b9e978';
- c.save();c.translate(item.x,item.y);const pulse=1+Math.sin(time*4)*.08;c.globalCompositeOperation='lighter';c.fillStyle=color+'33';c.beginPath();c.arc(0,0,23*pulse,0,TAU);c.fill();c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.arc(0,0,16*pulse,0,TAU);c.stroke();c.globalCompositeOperation='source-over';c.fillStyle=color;
- if(item.type==='heal'){c.fillRect(-3,-10,6,20);c.fillRect(-10,-3,20,6);}
- else if(item.type==='shield'){c.beginPath();c.moveTo(0,-11);c.lineTo(9,-7);c.lineTo(7,5);c.lineTo(0,11);c.lineTo(-7,5);c.lineTo(-9,-7);c.closePath();c.fill();}
- else if(item.type==='damage'){c.beginPath();c.moveTo(-9,7);c.lineTo(-2,-10);c.lineTo(1,-2);c.lineTo(9,-8);c.lineTo(2,10);c.lineTo(-1,2);c.closePath();c.fill();}
- else{c.beginPath();c.moveTo(-9,-8);c.lineTo(1,-8);c.lineTo(-4,0);c.lineTo(9,0);c.lineTo(-4,11);c.lineTo(0,3);c.lineTo(-9,3);c.closePath();c.fill();}c.restore();
+ c.save();c.translate(item.x,item.y);const pulse=1+Math.sin(time*4)*.08;
+ c.globalCompositeOperation='lighter';c.fillStyle=color+'33';c.beginPath();c.arc(0,0,25*pulse,0,TAU);c.fill();
+ c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();c.arc(0,0,19*pulse,0,TAU);c.stroke();c.restore();
+ const id=({heal:'heal',shield:'shield',damage:'damage',speed:'speed'})[item.type];
+ if(!drawSprite(id,item.x,item.y,38*pulse,34*pulse,{shadow:false,ctx:c})){
+  c.save();c.translate(item.x,item.y);c.fillStyle=color;c.font='bold 20px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(({heal:'+',shield:'◇',damage:'✦',speed:'»'})[item.type]||'•',0,0);c.restore();
+ }
 }
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);drawBattleProps();
  for(const o of obstacles){const id=({rock:'ruins',crate:'crate',bunker:'bunker',sandbag:'sandbag',barricade:'hedgehog',barrel:'barrel'})[o.type]||'ruins';drawSprite(id,o.x+o.w/2,o.y+o.h*.72,Math.max(70,o.w*1.35),Math.max(48,o.h*1.55),{shadowY:8});}
