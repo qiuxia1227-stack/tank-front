@@ -37,3 +37,15 @@ This report distinguishes automated local verification from device and deploymen
 - `npm run check`: PASS — all JavaScript files under `src/`, `server/`, and `tests/` passed `node --check`.
 - `npm test`: PASS — 18/18 tests passed, 0 failed (16 existing room/simulation tests plus 2 new campaign-layout tests).
 - iPhone Safari, desktop browser gameplay, and live Render end-to-end tests: NOT RUN.
+
+
+## v0.10.0 code integration status (not yet accepted)
+
+- New optimized 1536×1024 atlas committed at `assets/war-assets-atlas.png` on `v0.10.0-code-integration` (397,437 bytes).
+- Updated `src/assets-config.js` to the new 4×4 atlas layout: player/scout/assault/heavy, boss/sandbag/bunker/ruins, crate/barrel/hedgehog/crater, and heal/shield/damage/speed.
+- Updated `src/game.js` to use the configured atlas dimensions, remove a malformed duplicate renderer fragment, map tactical enemies to the assault sprite, render battlefield props from the new atlas, and render pickup icons from the pickup row.
+- Added `.github/workflows/v010-code-check.yml` to run `npm run check` and `npm test` on pushes to this branch and PRs targeting `main`.
+- GitHub Actions result: PENDING / no run returned yet at the time of this report.
+- Local `npm run check` and `npm test`: NOT RUN in this environment.
+- Browser/iPhone visual regression, 10-level playthrough, co-op/PvP regression, and Render end-to-end verification: NOT RUN.
+- Keep this PR unmerged and do not deploy until automated checks and visual/device QA pass.

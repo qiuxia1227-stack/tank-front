@@ -81,3 +81,13 @@
 - Multiplayer battle props are drawn only in co-op, not PvP.
 - Updated campaign list scrolling and two-column layout for ten missions.
 - No server-side logic or existing test logic was changed.
+
+
+## 0.10.0 visual code integration (draft)
+
+- Added explicit atlas sprite metadata and high-quality sprite sampling.
+- Increased tank rendering scale, added ground shadows, independent turret rendering, and removed full-hull rotation for atlas sprites.
+- Rebuilt the terrain cache with soil/grass mottling, road wear, ruts, craters, scorch marks, and vignette.
+- Replaced obstacle blocks with atlas prop rendering and pickup glyphs with vector pictograms plus pulse glow.
+- Multiplayer continues to call the shared single-player tank renderer and uses sprite props when available.
+- Not yet released; new generated atlas binary remains pending repository upload and runtime QA.
