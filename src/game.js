@@ -151,6 +151,7 @@ function shoot(t,hostile=false){if(!hostile)window.SFAudio.fire();const a=t.turr
 
 const GRID=40;
 function cellOf(x,y){return {x:clamp(Math.floor(x/GRID),0,Math.ceil(world.w/GRID)-1),y:clamp(Math.floor(y/GRID),0,Math.ceil(world.h/GRID)-1)}}
+function lineBlocked(ax,ay,bx,by){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/12));for(let i=1;i<steps;i++){const x=ax+(bx-ax)*i/steps,y=ay+(by-ay)*i/steps;if(obstacles.some(o=>x>o.x-4&&x<o.x+o.w+4&&y>o.y-4&&y<o.y+o.h+4))return true;}return false;}
 function findPath(startX,startY,goalX,goalY){
  const cols=Math.ceil(world.w/GRID),rows=Math.ceil(world.h/GRID),s=cellOf(startX,startY),g=cellOf(goalX,goalY);
  const key=(x,y)=>y*cols+x,open=[{x:s.x,y:s.y,g:0,f:Math.abs(g.x-s.x)+Math.abs(g.y-s.y)}],came=new Map(),cost=new Map([[key(s.x,s.y),0]]),closed=new Set();
