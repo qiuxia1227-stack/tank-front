@@ -230,9 +230,44 @@ function drawTank(t,enemy=false){
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 let terrainCache=null;
-function buildTerrainCache(){const c=document.createElement('canvas');c.width=world.w;c.height=world.h;const x=c.getContext('2d');x.fillStyle='#4d6446';x.fillRect(0,0,world.w,world.h);for(let i=0;i<180;i++){const px=(i*197.3)%world.w,py=(i*113.7)%world.h;x.globalAlpha=.10+((i*7)%5)*.02;x.fillStyle=i%3?'#2a3e2d':'#86976c';x.beginPath();x.ellipse(px,py,18+(i%11)*3,7+(i%7)*2,i*.7,0,TAU);x.fill()}x.globalAlpha=1;for(let px=0;px<world.w;px+=40)for(let py=0;py<world.h;py+=40){const n=Math.sin(px*12.989+py*78.233)*43758.5453,v=n-Math.floor(n);x.fillStyle=v>.5?'#5f7653':'#455a3f';x.globalAlpha=.18;x.fillRect(px+v*18,py+v*18,2+v*4,2+v*4)}x.globalAlpha=1;x.fillStyle='#4a5548';x.fillRect(0,480,world.w,54);x.fillStyle='#68715c';x.fillRect(0,480,world.w,2);x.fillRect(0,532,world.w,2);for(let px=0;px<world.w;px+=60){x.fillStyle='#8c9275';x.globalAlpha=.3;x.fillRect(px,505,27,2)}x.globalAlpha=1;return c}
+function buildTerrainCache(){
+ const c=document.createElement('canvas');c.width=world.w;c.height=world.h;const x=c.getContext('2d');
+ const ground=x.createLinearGradient(0,0,world.w,world.h);ground.addColorStop(0,'#59674a');ground.addColorStop(.48,'#40543b');ground.addColorStop(1,'#283b2e');x.fillStyle=ground;x.fillRect(0,0,world.w,world.h);
+ // Layered soil, worn grass and scattered battlefield debris.
+ for(let i=0;i<520;i++){const px=(i*197.31+Math.sin(i*2.1)*37)%world.w,py=(i*113.73+Math.cos(i*1.7)*29)%world.h,rx=7+(i*17%39),ry=3+(i*11%15);x.globalAlpha=.045+(i%5)*.018;x.fillStyle=i%4===0?'#b2ad7a':i%3===0?'#17271e':'#8b9870';x.beginPath();x.ellipse(px,py,rx,ry,(i*.71)%Math.PI,0,TAU);x.fill();}
+ x.globalAlpha=1;
+ // Muddy road network with shoulders, worn wheel lanes and broken center markings.
+ x.save();x.lineCap='round';x.lineJoin='round';
+ const road=(pts,width)=>{x.beginPath();pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.strokeStyle='#1d2925';x.lineWidth=width+22;x.stroke();x.strokeStyle='#55594d';x.lineWidth=width;x.stroke();x.strokeStyle='#777765';x.globalAlpha=.35;x.lineWidth=2;x.stroke();x.globalAlpha=1;x.strokeStyle='#a99e78';x.lineWidth=2;x.setLineDash([30,28]);x.stroke();x.setLineDash([]);};
+ road([[-80,700],[300,650],[620,560],[930,465],[1570,330]],92);
+ road([[180,-60],[330,220],[520,430],[760,610],[1060,1060]],56);
+ x.restore();
+ // Shell craters, scorched patches and tank-track impressions.
+ for(let i=0;i<34;i++){const px=(i*317+145)%world.w,py=(i*191+83)%world.h,r=12+(i*7%25);const g=x.createRadialGradient(px-r*.2,py-r*.2,2,px,py,r);g.addColorStop(0,'#18251f');g.addColorStop(.62,'#30392d');g.addColorStop(1,'#8a8060');x.globalAlpha=.38;x.fillStyle=g;x.beginPath();x.ellipse(px,py,r,r*.62,(i*.53)%Math.PI,0,TAU);x.fill();x.globalAlpha=1;}
+ for(let i=0;i<26;i++){const px=(i*173+40)%world.w,py=(i*239+70)%world.h;x.save();x.translate(px,py);x.rotate((i*.41)%Math.PI);x.globalAlpha=.16;x.fillStyle='#101a15';x.fillRect(-34,-11,68,5);x.fillRect(-34,7,68,5);x.restore();}
+ // Clumps of scrub and small stones.
+ for(let i=0;i<95;i++){const px=(i*151.7+23)%world.w,py=(i*227.9+91)%world.h;x.fillStyle='#202f23';x.globalAlpha=.45;x.beginPath();x.arc(px,py,4+i%7,0,TAU);x.fill();x.fillStyle='#87906a';x.globalAlpha=.32;x.beginPath();x.arc(px-3,py-2,2+i%3,0,TAU);x.fill();}
+ x.globalAlpha=1;return c;
+}
 
-function drawBattleProps(){if(!tankAtlas.complete||!tankAtlas.naturalWidth)return;const cols=4,rows=4,cellW=tankAtlas.naturalWidth/cols,cellH=tankAtlas.naturalHeight/rows;const props=[[8,320,340,160,112],[9,1040,340,170,115],[10,590,820,125,88],[11,1270,450,100,82]];for(const [i,x,y,w,h] of props){const sx=(i%cols)*cellW,sy=Math.floor(i/cols)*cellH;ctx.drawImage(tankAtlas,sx,sy,cellW,cellH,x,y,w,h);}}
+function drawBattleProps(){
+ if(!tankAtlas.complete||!tankAtlas.naturalWidth)return;
+ const cols=4,cellW=tankAtlas.naturalWidth/cols,cellH=tankAtlas.naturalHeight/4;
+ // Decorative atlas props are placed as a readable battlefield composition, away from mission spawn lanes.
+ const props=[
+  [8,250,270,190,132,-.08],[9,1030,220,205,142,.04],[10,565,785,150,105,.12],
+  [11,1260,430,118,98,-.18],[12,1150,735,128,116,.1],[13,80,765,210,150,-.05],
+  [14,760,185,150,92,.16],[15,1320,820,150,116,-.12]
+ ];
+ for(const [i,x,y,w,h,rot] of props){
+  const sx=(i%cols)*cellW,sy=Math.floor(i/cols)*cellH;
+  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(rot);
+  ctx.fillStyle='#0b120dbb';ctx.beginPath();ctx.ellipse(0,h*.27,w*.52,h*.22,0,0,TAU);ctx.fill();
+  ctx.shadowColor='#080d09';ctx.shadowBlur=15;ctx.shadowOffsetY=9;
+  ctx.drawImage(tankAtlas,sx,sy,cellW,cellH,-w/2,-h/2,w,h);
+  ctx.restore();
+ }
+}
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);drawBattleProps();
  ctx.fillStyle='#4a5548';ctx.fillRect(0,480,world.w,54);ctx.fillStyle='#68715c';ctx.fillRect(0,480,world.w,2);ctx.fillRect(0,532,world.w,2);for(let x=0;x<world.w;x+=60){ctx.fillStyle='#8c9275';ctx.globalAlpha=.3;ctx.fillRect(x,505,27,2)}ctx.globalAlpha=1;
  for(const o of obstacles){ctx.fillStyle='#11181188';ctx.fillRect(o.x+6,o.y+8,o.w,o.h);ctx.fillStyle=o.type==='rock'?'#596056':o.type==='crate'?'#806447':'#39463b';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#758071';ctx.globalAlpha=.35;ctx.fillRect(o.x+5,o.y+5,o.w-10,5);ctx.globalAlpha=1;ctx.strokeStyle='#9aa58a55';ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='bunker'){ctx.fillStyle='#242e27';for(let x=o.x+12;x<o.x+o.w-5;x+=22)ctx.fillRect(x,o.y+o.h/2-4,12,8)}}
