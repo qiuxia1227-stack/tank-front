@@ -166,38 +166,32 @@ function clearShot(a,b){return !lineBlocked(a.x,a.y,b.x,b.y)}
 let cam={x:0,y:0,scale:1};function screenToWorld(x,y){return{x:x/cam.scale+cam.x,y:y/cam.scale+cam.y}}
 function drawTank(t,enemy=false,targetCtx=ctx){
  const c=targetCtx;
- const role=t.role||'assault';
- const spriteId=!enemy?'player':(role==='boss'?'boss':role==='heavy'?'heavy':role==='scout'?'scout':'assault');
- const sprite=window.SFAssets?.get(spriteId);
- const size=sprite?.scale||1;
- const tankW=(role==='boss'&&enemy?104:84)*size;
- const tankH=(role==='boss'&&enemy?70:56)*size;
- // The atlas tank art is an authored isometric view: do not rotate or redraw its hull.
- drawSprite(spriteId,t.x,t.y,tankW,tankH,{ctx:c});
- // Keep gameplay feedback layered over the atlas sprite.
- if(enemy){
-  const bw=role==='boss'?76:42,by=role==='boss'?-43:-34;
-  c.save();c.fillStyle='#10140f';c.fillRect(t.x-bw/2,t.y+by,bw,6);
-  c.fillStyle=role==='boss'?'#f1bd59':'#e77a5c';
-  c.fillRect(t.x-bw/2+1,t.y+by+1,(bw-2)*clamp((t.hp||0)/(t.maxHp||1),0,1),4);
-  if(role==='boss'){c.fillStyle='#ffe3a1';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('指挥坦克',t.x,t.y-49);}
-  c.restore();
- }else{
-  c.save();c.strokeStyle='#b9e66c99';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,29,0,TAU);c.stroke();c.restore();
- }
- if(t.inv>0||(t.buffs?.shield||0)>0){
-  c.save();c.strokeStyle=(t.buffs?.shield||0)>0?'#70cffff0':'#d7ee9a99';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,27,0,TAU);c.stroke();c.restore();
- }
- if(t.muzzle>0){
-  const a=t.turret??t.angle??0,mx=t.x+Math.cos(a)*43,my=t.y+Math.sin(a)*43;
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp(t.muzzle/.09,0,1);
-  const g=c.createRadialGradient(mx,my,1,mx,my,15);g.addColorStop(0,'#fff8c9');g.addColorStop(.3,'#ffbd58');g.addColorStop(1,'#ff6b2500');
-  c.fillStyle=g;c.beginPath();c.arc(mx,my,15,0,TAU);c.fill();c.restore();
- }
- if(t.flash>0){
-  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,t.flash/.12)*.38;c.fillStyle='#fff';
-  c.beginPath();c.arc(t.x,t.y,role==='boss'?52:36,0,TAU);c.fill();c.restore();
- }
+ const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
+ const moving=!!t.moving,animTime=t.__anim??elapsed,trackShift=(moving&&Number.isFinite(animTime))?(animTime*18)%8:0;
+ c.save();c.translate(t.x,t.y);if(t.boss)c.scale(1.65,1.65);c.rotate(t.angle);c.shadowColor='#0009';c.shadowBlur=12;c.shadowOffsetY=5;
+ // Deep cast shadow and articulated track housings.
+ c.fillStyle='#080c0a';rr(-25,-19,50,38,8);c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
+ const track=c.createLinearGradient(0,-20,0,20);track.addColorStop(0,'#68736a');track.addColorStop(.28,'#202a24');track.addColorStop(.72,'#111814');track.addColorStop(1,'#5b665d');c.fillStyle=track;rr(-24,-19,48,9,3);c.fill();rr(-24,10,48,9,3);c.fill();
+ for(let i=0;i<8;i++){const x=-20+i*5.4-trackShift*.25;c.fillStyle=i%2?'#889187':'#39443d';rr(x,-17,3.3,5,1);c.fill();rr(x,12,3.3,5,1);c.fill();}
+ // Hull with layered armor plates and metallic highlights.
+ const hull=c.createLinearGradient(-18,-15,18,16);hull.addColorStop(0,enemy?'#a45b48':'#a2ad75');hull.addColorStop(.35,enemy?'#633b32':'#596d46');hull.addColorStop(.72,enemy?'#392b28':'#334535');hull.addColorStop(1,enemy?'#8a4c3c':'#83905d');c.fillStyle=hull;rr(-18,-14,36,28,6);c.fill();
+ c.strokeStyle=enemy?'#d58c70':'#c2d18c';c.lineWidth=1;c.stroke();c.fillStyle='#18231c';c.fillRect(-12,-11,24,22);
+ c.fillStyle=enemy?'#8c4d3e':'#718650';c.beginPath();c.moveTo(-13,-12);c.lineTo(10,-12);c.lineTo(16,-6);c.lineTo(16,7);c.lineTo(10,12);c.lineTo(-13,12);c.lineTo(-16,6);c.lineTo(-16,-7);c.closePath();c.fill();
+ c.strokeStyle='#c5d09a66';c.lineWidth=1;c.stroke();
+ for(const x of [-11,11])for(const y of [-8,8]){c.fillStyle='#d1d8ad';c.beginPath();c.arc(x,y,1.25,0,TAU);c.fill();}
+ c.fillStyle='#29362b';rr(-5,-10,10,20,3);c.fill();c.fillStyle='#a6b77a';c.fillRect(-4,-9,8,18);
+ c.fillStyle='#d6e4a0';c.globalAlpha=.7;c.fillRect(-12,-13,5,2);c.fillRect(7,11,5,2);c.globalAlpha=1;
+ c.restore();
+ // Independent, smoothly rendered turret and barrel.
+ c.save();c.translate(t.x,t.y);c.rotate(t.turret);c.shadowColor='#0009';c.shadowBlur=7;
+ const barrel=c.createLinearGradient(0,-5,0,5);barrel.addColorStop(0,'#c5c9a3');barrel.addColorStop(.35,'#3b4638');barrel.addColorStop(.7,'#172119');barrel.addColorStop(1,'#879176');c.fillStyle=barrel;rr(1,-4,34,8,2);c.fill();c.fillStyle='#151c17';c.fillRect(29,-5,7,10);c.fillStyle='#aab58a';c.fillRect(30,-3,5,2);
+ c.shadowBlur=0;const turret=c.createRadialGradient(-3,-4,2,0,0,15);turret.addColorStop(0,enemy?'#c17a61':'#c0cb8e');turret.addColorStop(.5,enemy?'#77483d':'#687d4e');turret.addColorStop(1,enemy?'#302925':'#263329');c.fillStyle=turret;c.beginPath();c.ellipse(0,0,13,12,0,0,TAU);c.fill();c.strokeStyle=enemy?'#d18c72':'#cbd89c';c.lineWidth=1.2;c.stroke();c.fillStyle='#202a21';c.beginPath();c.arc(-1,0,6.5,0,TAU);c.fill();c.strokeStyle='#84956b';c.stroke();c.fillStyle=enemy?'#d47a5b':'#b6ca7d';c.fillRect(-3,-2,5,4);
+ if(t.muzzle>0){c.globalAlpha=t.muzzle/.09;const g=c.createRadialGradient(38,0,1,38,0,15);g.addColorStop(0,'#fff8c9');g.addColorStop(.3,'#ffbd58');g.addColorStop(1,'#ff6b25');c.fillStyle=g;c.beginPath();c.arc(38,0,15,0,TAU);c.fill();}
+ c.restore();
+ if(enemy){const bw=t.boss?76:40,by=t.boss? -48:-31;c.fillStyle='#10140f';c.fillRect(t.x-bw/2,t.y+by,bw,6);c.fillStyle=t.boss?'#f1bd59':'#e77a5c';c.fillRect(t.x-bw/2+1,t.y+by+1,(bw-2)*t.hp/t.maxHp,4);if(t.boss){c.fillStyle='#ffe3a1';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('指挥坦克',t.x,t.y-55)}}else{c.strokeStyle='#b9e66c99';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,29,0,TAU);c.stroke()}
+ if(t.inv>0||(t.buffs?.shield||0)>0){c.strokeStyle=(t.buffs?.shield||0)>0?'#70cffff0':'#d7ee9a99';c.lineWidth=2;c.beginPath();c.arc(t.x,t.y,27,0,TAU);c.stroke()}
+ if(t.flash>0){const a=Math.min(1,t.flash/.12)*.55;c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,255,255,${a})`;c.beginPath();c.arc(t.x,t.y,t.boss?30:20,0,TAU);c.fill();c.restore()}
+
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 let terrainCache=null;
