@@ -119,7 +119,7 @@ function findPath(startX,startY,goalX,goalY){
 function findCover(e){let best=null,bestScore=Infinity;for(const o of obstacles){const cx=o.x+o.w/2,cy=o.y+o.h/2,away=angle(player,{x:cx,y:cy});for(const side of [-1,1]){const x=cx+Math.cos(away+side*Math.PI/2)*(Math.max(o.w,o.h)/2+38),y=cy+Math.sin(away+side*Math.PI/2)*(Math.max(o.w,o.h)/2+38);if(blocked(x,y,20))continue;const d=Math.hypot(x-e.x,y-e.y),pd=Math.hypot(x-player.x,y-player.y);if(pd<145||pd>330)continue;if(clearShot({x,y},player)&&!clearShot({x:e.x,y:e.y},player))continue;const score=d+Math.abs(pd-225)*.35;if(score<bestScore){bestScore=score;best={x,y}}}}return best}
 function clearShot(a,b){return !lineBlocked(a.x,a.y,b.x,b.y)}
 let cam={x:0,y:0,scale:1};function screenToWorld(x,y){return{x:x/cam.scale+cam.x,y:y/cam.scale+cam.y}}
-function drawTank(t,enemy=false,targetCtx=c){
+function drawTank(t,enemy=false,targetCtx=ctx){
  const c=targetCtx;
  const tankRoundRect=(x,y,w,h,r)=>{
   const radius=Math.max(0,Math.min(r,w/2,h/2));
