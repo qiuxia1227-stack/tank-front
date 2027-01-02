@@ -282,6 +282,18 @@ function drawBattleProps(){
  ];
  for(const [id,x,y,w,h] of props)drawSprite(id,x,y,w,h,{shadowY:10});
 }
+function drawPickup(item,time=0){
+ const color=({heal:'#79d88a',shield:'#70cfff',damage:'#ffb65b',speed:'#b6e66b'})[item.type]||'#b9e978';
+ ctx.save();ctx.translate(item.x,item.y);const pulse=1+Math.sin(time*4)*.08;ctx.globalCompositeOperation='lighter';
+ ctx.fillStyle=color+'33';ctx.beginPath();ctx.arc(0,0,23*pulse,0,TAU);ctx.fill();
+ ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,16*pulse,0,TAU);ctx.stroke();
+ ctx.globalCompositeOperation='source-over';ctx.fillStyle=color;ctx.strokeStyle='#172018';ctx.lineWidth=2;
+ if(item.type==='heal'){ctx.fillRect(-3,-10,6,20);ctx.fillRect(-10,-3,20,6);}
+ else if(item.type==='shield'){ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(9,-7);ctx.lineTo(7,5);ctx.lineTo(0,11);ctx.lineTo(-7,5);ctx.lineTo(-9,-7);ctx.closePath();ctx.fill();}
+ else if(item.type==='damage'){ctx.beginPath();ctx.moveTo(-9,7);ctx.lineTo(-2,-10);ctx.lineTo(1,-2);ctx.lineTo(9,-8);ctx.lineTo(2,10);ctx.lineTo(-1,2);ctx.closePath();ctx.fill();}
+ else{ctx.beginPath();ctx.moveTo(-9,-8);ctx.lineTo(1,-8);ctx.lineTo(-4,0);ctx.lineTo(9,0);ctx.lineTo(-4,11);ctx.lineTo(0,3);ctx.lineTo(-9,3);ctx.closePath();ctx.fill();}
+ ctx.restore();
+}
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);drawBattleProps();
  ctx.fillStyle='#4a5548';ctx.fillRect(0,480,world.w,54);ctx.fillStyle='#68715c';ctx.fillRect(0,480,world.w,2);ctx.fillRect(0,532,world.w,2);for(let x=0;x<world.w;x+=60){ctx.fillStyle='#8c9275';ctx.globalAlpha=.3;ctx.fillRect(x,505,27,2)}ctx.globalAlpha=1;
  for(const o of obstacles){const id=({rock:'ruins',crate:'crate',bunker:'bunker',sandbag:'sandbag',barricade:'hedgehog',barrel:'barrel'})[o.type]||'ruins';drawSprite(id,o.x+o.w/2,o.y+o.h*.72,Math.max(70,o.w*1.35),Math.max(48,o.h*1.55),{shadowY:8});}
@@ -295,6 +307,6 @@ function bindStick(id,target){const el=document.getElementById(id),base=el.query
 if(ui.mute){ui.mute.textContent=window.SFAudio.isMuted()?'✕':'♪';ui.mute.addEventListener('click',()=>{window.SFAudio.click();const muted=!window.SFAudio.isMuted();window.SFAudio.setMuted(muted);ui.mute.textContent=muted?'✕':'♪';});}
 ui.start.addEventListener('click',()=>{window.SFAudio.unlock();window.SFAudio.click();renderLevelSelect();ui.levelSelect.classList.remove('hidden');ui.banner.classList.add('hidden')});
 ui.levelBack.addEventListener('click',()=>{window.SFAudio.click();ui.levelSelect.classList.add('hidden');ui.banner.classList.remove('hidden')});
-ui.retry.addEventListener('click',()=>{if(upgradePending){const u=readUpgrades();u.damage=Math.min(5,u.damage+1);localStorage.setItem('sf_upgrades',JSON.stringify(u));upgradePending=false;}if(ui.upgradePick)ui.upgradePick.classList.add('hidden');window.SFAudio.unlock();start()});ui.pause.addEventListener('click',()=>{if(!running)return;window.SFAudio.click();paused=true;ui.pauseOverlay.classList.remove('hidden')});ui.resume.addEventListener('click',()=>{window.SFAudio.click();paused=false;ui.pauseOverlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)});window.SFRender={drawTank,drawBattleProps,drawSprite,roundRect,TAU,get elapsed(){return elapsed}};
+ui.retry.addEventListener('click',()=>{if(upgradePending){const u=readUpgrades();u.damage=Math.min(5,u.damage+1);localStorage.setItem('sf_upgrades',JSON.stringify(u));upgradePending=false;}if(ui.upgradePick)ui.upgradePick.classList.add('hidden');window.SFAudio.unlock();start()});ui.pause.addEventListener('click',()=>{if(!running)return;window.SFAudio.click();paused=true;ui.pauseOverlay.classList.remove('hidden')});ui.resume.addEventListener('click',()=>{window.SFAudio.click();paused=false;ui.pauseOverlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)});window.SFRender={drawTank,drawBattleProps,drawSprite,drawPickup,roundRect,TAU,get elapsed(){return elapsed}};
  renderLevelSelect();renderAchievements();if(ui.upgradePick)ui.upgradePick.classList.add('hidden');draw();
 })();
