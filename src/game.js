@@ -339,30 +339,31 @@ function update(dt){elapsed+=dt;const ix=moveInput.x+(keys.KeyD||keys.ArrowRight
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);
 for(const o of obstacles){
  const type=String(o.type||'').toLowerCase();
- const id=({
+ const mapped={
   bunker:'bunker',fortification:'bunker',
-  rock:'ruins',ruin:'ruins',ruins:'ruins',
   crate:'crate',
+  rock:'ruins',ruin:'ruins',ruins:'ruins',
   sandbag:'sandbag',sandbags:'sandbag',
   barrel:'barrel',oilbarrel:'barrel',
   hedgehog:'hedgehog',antitank:'hedgehog',
   crater:'crater',shellhole:'crater'
- })[type]||'sandbag';
- let w,h;
- if(id==='bunker'){w=Math.max(100,o.w||0);h=w*2/3;}
- else if(id==='sandbag'){w=Math.max(92,o.w||0);h=w*2/3;}
- else if(id==='barrel'){w=62;h=42;}
- else if(id==='hedgehog'){w=78;h=52;}
- else if(id==='crate'){w=Math.max(64,Math.min(94,Math.max(o.w||0,o.h||0)*.72));h=w*2/3;}
- else if(id==='crater'){w=Math.max(86,Math.min(118,Math.max(o.w||0,o.h||0)*.62));h=w*2/3;}
- else {w=Math.max(88,Math.min(132,Math.max(o.w||0,o.h||0)*.68));h=w*2/3;}
- const x=(o.x||0)+(o.w||w)/2,y=(o.y||0)+(o.h||h)*.78;
- const drawn=drawSprite(id,x,y,w,h,{ctx,shadow:id!=='crater'});
+ };
+ const id=mapped[type]||(window.SFAssets?.get(type)?type:'sandbag');
+ const spriteMeta=window.SFAssets?.get(id);
+ const w=Math.max(48,Math.max(o.w||0,o.h||0)*1.2);
+ const h=w/1.5;
+ const anchorX=o.x+(o.w/2);
+ const anchorY=o.y+o.h;
+ // drawSprite positions the registered anchor at (x,y); offset its input
+ // so the sprite's bottom edge lands on the obstacle's bottom-center.
+ const spriteAnchorY=spriteMeta?.anchor?.y??.78;
+ const spriteY=anchorY-h*(1-spriteAnchorY);
+ const drawn=drawSprite(id,anchorX,spriteY,w,h,{ctx,shadow:id!=='crater'});
  if(!drawn){
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.42)';
   ctx.fillRect((o.x||0)+6,(o.y||0)+8,o.w||w,o.h||h);
-  ctx.fillStyle=id==='rock'||id==='ruins'?'#596056':id==='crate'?'#806447':id==='barrel'?'#62584a':id==='crater'?'#292d29':id==='hedgehog'?'#4b514b':id==='bunker'?'#39463b':'#68715c';
+  ctx.fillStyle=id==='ruins'?'#596056':id==='crate'?'#806447':id==='barrel'?'#62584a':id==='crater'?'#292d29':id==='hedgehog'?'#4b514b':id==='bunker'?'#39463b':'#68715c';
   ctx.fillRect(o.x||0,o.y||0,o.w||w,o.h||h);
   ctx.fillStyle='rgba(190,200,175,.24)';
   ctx.fillRect((o.x||0)+5,(o.y||0)+5,Math.max(0,(o.w||w)-10),5);
