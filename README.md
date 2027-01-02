@@ -179,3 +179,11 @@ npm run check
 - Multiplayer fixed battlefield props are rendered only in co-op; PvP omits those decorative props.
 - Atlas verified at 1536×1024 pixels (4×4 cells).
 - Automated validation: see `TEST-REPORT.md`. iPhone, desktop-browser and live Render end-to-end testing remain unperformed.
+
+
+## v0.10.0 visual integration (draft)
+
+- Added an explicit sprite registry in `src/assets-config.js` for the currently committed `assets/war-assets-atlas.png` (1536×1024, 4×4).
+- Tank hulls use fixed 3/4-view artwork without full-body 360° rotation; turret aiming remains independent.
+- Added sprite-based prop rendering, layered cached terrain, and drawn pickup symbols.
+- This branch is not released. The separately generated draft atlas PNG is not yet in the repository; this integration intentionally points to the existing committed atlas until the new binary asset can be added and validated.

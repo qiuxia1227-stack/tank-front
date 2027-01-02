@@ -37,3 +37,13 @@ This report distinguishes automated local verification from device and deploymen
 - `npm run check`: PASS — all JavaScript files under `src/`, `server/`, and `tests/` passed `node --check`.
 - `npm test`: PASS — 18/18 tests passed, 0 failed (16 existing room/simulation tests plus 2 new campaign-layout tests).
 - iPhone Safari, desktop browser gameplay, and live Render end-to-end tests: NOT RUN.
+
+
+## v0.10.0 code integration status (not yet accepted)
+
+- Static source transformation completed for `src/game.js`, `src/multiplayer.js`, `index.html`, and `src/assets-config.js`.
+- `npm run check`: NOT RUN in this environment.
+- `npm test`: NOT RUN in this environment.
+- Browser/iPhone visual regression: NOT RUN.
+- The newly generated `war-assets-atlas-v010.png` is not yet committed. Current code explicitly uses the existing committed `assets/war-assets-atlas.png`; new atlas adoption remains blocked pending binary upload.
+- Do not deploy this draft until the new atlas is committed and tests/device checks pass.
