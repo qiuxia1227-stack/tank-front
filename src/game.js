@@ -121,7 +121,7 @@ function clearShot(a,b){return !lineBlocked(a.x,a.y,b.x,b.y)}
 let cam={x:0,y:0,scale:1};function screenToWorld(x,y){return{x:x/cam.scale+cam.x,y:y/cam.scale+cam.y}}
 function drawTank(t,enemy=false,targetCtx=c){
  const c=targetCtx;
- const tankRoundRect=(x,y,w,h,r)=>{c.beginPath();c.tankRoundRect(x,y,w,h,r)};
+ const tankRoundRect=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
  const moving=!!t.moving,trackShift=moving?(elapsed*18)%8:0;
  c.save();c.translate(t.x,t.y);if(t.boss)c.scale(1.65,1.65);c.rotate(t.angle);c.shadowColor='#0009';c.shadowBlur=12;c.shadowOffsetY=5;
  // Deep cast shadow and articulated track housings.
