@@ -1,35 +1,3 @@
-// Runtime diagnostics for mobile-only troubleshooting. Keep this above the game IIFE.
-(function installRuntimeDiagnostics(){
- function getErrorPanel(){
-  let el=document.getElementById('debugError');
-  if(!el){
-   el=document.createElement('div');el.id='debugError';
-   el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:999999;background:#300;color:#fff;font:12px/1.35 monospace;padding:6px;white-space:pre-wrap;max-height:38vh;overflow:auto;pointer-events:none';
-   (document.body||document.documentElement).appendChild(el);
-  }
-  return el;
- }
- window.addEventListener('error',e=>{
-  const d=getErrorPanel();
-  d.textContent+=(e.message||e.error||'Unknown error')+' @ '+(e.filename||'')+':'+(e.lineno||0)+'\n';
- });
- window.addEventListener('unhandledrejection',e=>{
-  const d=getErrorPanel();
-  d.textContent+='Promise: '+(e.reason?.message||e.reason||'Unknown rejection')+'\n';
- });
- window.SFRuntimeDiagnostics={
-  update(text){
-   let el=document.getElementById('debugStatus');
-   if(!el){
-    el=document.createElement('div');el.id='debugStatus';
-    el.style.cssText='position:fixed;top:8px;right:8px;z-index:999998;max-width:72vw;background:rgba(0,0,0,.88);color:#b9ff9d;border:1px solid #70a85c;border-radius:5px;padding:7px 9px;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-align:left';
-    (document.body||document.documentElement).appendChild(el);
-   }
-   el.textContent=text;
-  }
- };
-})();
-
 (() => {
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -88,17 +56,7 @@ function reset(){
  bullets=[];particles=[];enemies=[];pickups=[];makeObstacles();spawnWave();
  ui.kills.textContent='00';const hpPercent=Math.max(0,Math.min(100,player.hp/player.maxHp*100));ui.hp.textContent=Math.round(hpPercent)+'%';ui.hpBar.style.width=hpPercent+'%';renderBuffHud();
 }
-function updateRuntimeStatus(source){
- if(!window.SFRuntimeDiagnostics)return;
- window.SFRuntimeDiagnostics.update(
-  'SF RUNTIME DIAGNOSTICS ('+source+')\n'+
-  'running: '+running+'\n'+
-  'player: '+(player?'YES ('+Math.round(player.x)+','+Math.round(player.y)+')':'NO')+'\n'+
-  'enemies.length: '+enemies.length+'\n'+
-  'Canvas W×H: '+W+'×'+H+'\n'+
-  'canvas: '+canvas.width+'×'+canvas.height
- );
-}
+function updateRuntimeStatus(source){}
 function start(){
  if(ui.upgradePick)ui.upgradePick.classList.add('hidden');upgradePending=false;reset();ui.banner.classList.add('hidden');ui.levelSelect.classList.add('hidden');ui.end.classList.add('hidden');
  running=true;paused=false;ui.pauseOverlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop);
