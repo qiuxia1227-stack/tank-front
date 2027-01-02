@@ -1,3 +1,35 @@
+// Runtime diagnostics for mobile-only troubleshooting. Keep this above the game IIFE.
+(function installRuntimeDiagnostics(){
+ function getErrorPanel(){
+  let el=document.getElementById('debugError');
+  if(!el){
+   el=document.createElement('div');el.id='debugError';
+   el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:999999;background:#300;color:#fff;font:12px/1.35 monospace;padding:6px;white-space:pre-wrap;max-height:38vh;overflow:auto;pointer-events:none';
+   (document.body||document.documentElement).appendChild(el);
+  }
+  return el;
+ }
+ window.addEventListener('error',e=>{
+  const d=getErrorPanel();
+  d.textContent+=(e.message||e.error||'Unknown error')+' @ '+(e.filename||'')+':'+(e.lineno||0)+'\n';
+ });
+ window.addEventListener('unhandledrejection',e=>{
+  const d=getErrorPanel();
+  d.textContent+='Promise: '+(e.reason?.message||e.reason||'Unknown rejection')+'\n';
+ });
+ window.SFRuntimeDiagnostics={
+  update(text){
+   let el=document.getElementById('debugStatus');
+   if(!el){
+    el=document.createElement('div');el.id='debugStatus';
+    el.style.cssText='position:fixed;top:8px;right:8px;z-index:999998;max-width:72vw;background:rgba(0,0,0,.88);color:#b9ff9d;border:1px solid #70a85c;border-radius:5px;padding:7px 9px;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-align:left';
+    (document.body||document.documentElement).appendChild(el);
+   }
+   el.textContent=text;
+  }
+ };
+})(); 
+
 (() => {
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -75,9 +107,21 @@ function reset(){
  bullets=[];particles=[];enemies=[];pickups=[];makeObstacles();spawnWave();
  ui.kills.textContent='00';const hpPercent=Math.max(0,Math.min(100,player.hp/player.maxHp*100));ui.hp.textContent=Math.round(hpPercent)+'%';ui.hpBar.style.width=hpPercent+'%';renderBuffHud();
 }
+function updateRuntimeStatus(source){
+ if(!window.SFRuntimeDiagnostics)return;
+ window.SFRuntimeDiagnostics.update(
+  'SF RUNTIME DIAGNOSTICS ('+source+')\\n'+
+  'running: '+running+'\\n'+
+  'player: '+(player?'YES ('+Math.round(player.x)+','+Math.round(player.y)+')':'NO')+'\\n'+
+  'enemies.length: '+enemies.length+'\\n'+
+  'Canvas W×H: '+W+'×'+H+'\\n'+
+  'tankAtlasReady: '+tankAtlasReady+'\\n'+
+  'canvas: '+canvas.width+'×'+canvas.height
+ );
+}
 function start(){
  if(ui.upgradePick)ui.upgradePick.classList.add('hidden');upgradePending=false;reset();ui.banner.classList.add('hidden');ui.levelSelect.classList.add('hidden');ui.end.classList.add('hidden');
- running=true;paused=false;ui.pauseOverlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop);
+ running=true;paused=false;ui.pauseOverlay.classList.add('hidden');last=performance.now();updateRuntimeStatus('start');requestAnimationFrame(loop);
 }
 function finish(win){
  running=false;gameOver=true;upgradePending=!!win;
@@ -205,7 +249,15 @@ function drawPickup(item,time=0,targetCtx=ctx){
 }
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);drawBattleProps(ctx,obstacles);
 for(const item of pickups)if(item.active)drawPickup(item,elapsed);if(player){for(const e of enemies)drawTank(e,true);drawTank(player,false)}for(const b of bullets){ctx.strokeStyle=b.owner==='enemy'?'#ff956a99':'#f5e7a199';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px??b.x,b.py??b.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=b.owner==='enemy'?'#ff956a':'#f5e7a1';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,4,0,TAU);ctx.fill();ctx.shadowBlur=0}for(const p of particles){if(p.ring){const t=1-p.life/p.max;ctx.globalAlpha=(1-t)*.6;ctx.strokeStyle=p.color;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.arc(p.x,p.y,p.size*t,0,TAU);ctx.stroke()}else{ctx.globalAlpha=clamp(p.life/(p.max||.75),0,1)*(p.smoke?.55:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.smoke?1.25:1),0,TAU);ctx.fill()}}ctx.globalAlpha=1;ctx.restore();if(player&&player.hp/player.maxHp<.35){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(30,0,0,0)');g.addColorStop(1,`rgba(65,8,5,${.48*(1-player.hp/player.maxHp/.35)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
-function loop(now){if(!running||paused)return;const dt=Math.min(Math.max((now-last)/1000,0),.025);last=now;if(!gameOver)update(dt);draw();if(running&&!paused)requestAnimationFrame(loop)}
+let debugStatusLastUpdate=0;
+function loop(now){
+ if(!running||paused){updateRuntimeStatus('loop stopped');return;}
+ const dt=Math.min(Math.max((now-last)/1000,0),.025);last=now;
+ if(!gameOver)update(dt);
+ draw();
+ if(now-debugStatusLastUpdate>=250){updateRuntimeStatus('loop');debugStatusLastUpdate=now;}
+ if(running&&!paused)requestAnimationFrame(loop);
+}
 function screenPos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 window.addEventListener('pointerdown',()=>window.SFAudio.unlock(),{once:true});window.addEventListener('keydown',()=>window.SFAudio.unlock(),{once:true});
 canvas.addEventListener('pointermove',e=>{const p=screenPos(e);pointer.x=p.x;pointer.y=p.y;if(e.pointerType==='mouse')pointer.active=true;if(player){const w=screenToWorld(p.x,p.y);const c=document.querySelector('.crosshair');c.style.left=p.x+'px';c.style.top=p.y+'px'}});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){pointer.down=true;pointer.active=true;canvas.setPointerCapture(e.pointerId)}});window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')pointer.down=false});window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
