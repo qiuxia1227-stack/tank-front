@@ -110,12 +110,12 @@ function reset(){
 function updateRuntimeStatus(source){
  if(!window.SFRuntimeDiagnostics)return;
  window.SFRuntimeDiagnostics.update(
-  'SF RUNTIME DIAGNOSTICS ('+source+')\\n'+
-  'running: '+running+'\\n'+
-  'player: '+(player?'YES ('+Math.round(player.x)+','+Math.round(player.y)+')':'NO')+'\\n'+
-  'enemies.length: '+enemies.length+'\\n'+
-  'Canvas W×H: '+W+'×'+H+'\\n'+
-  'tankAtlasReady: '+tankAtlasReady+'\\n'+
+  'SF RUNTIME DIAGNOSTICS ('+source+')\n'+
+  'running: '+running+'\n'+
+  'player: '+(player?'YES ('+Math.round(player.x)+','+Math.round(player.y)+')':'NO')+'\n'+
+  'enemies.length: '+enemies.length+'\n'+
+  'Canvas W×H: '+W+'×'+H+'\n'+
+  'tankAtlasReady: '+tankAtlasReady+'\n'+
   'canvas: '+canvas.width+'×'+canvas.height
  );
 }
