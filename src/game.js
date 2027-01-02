@@ -195,16 +195,7 @@ function drawTank(t,enemy=false,targetCtx=ctx){
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 let terrainCache=null;
-function buildTerrainCache(){
- const c=document.createElement('canvas');c.width=world.w;c.height=world.h;
- const x=c.getContext('2d',{alpha:false});
- x.fillStyle='#536b4c';x.fillRect(0,0,world.w,world.h);
- for(let i=0;i<260;i++){const px=(i*197.3)%world.w,py=(i*113.7)%world.h;x.fillStyle=i%3?'#273b2c':'#82906a';x.globalAlpha=.12;x.beginPath();x.ellipse(px,py,5+(i%7),2+(i%4),i*.7,0,TAU);x.fill();}
- x.globalAlpha=1;
- for(let px=0;px<world.w;px+=48)for(let py=0;py<world.h;py+=48){const n=Math.sin(px*12.989+py*78.233)*43758.5453,v=n-Math.floor(n);x.fillStyle=v>.5?'#5a704f':'#4e6548';x.globalAlpha=.22;x.fillRect(px+v*20,py+v*20,2+v*5,2+v*5);}
- x.globalAlpha=1;x.fillStyle='#4a5548';x.fillRect(0,480,world.w,54);x.fillStyle='#68715c';x.fillRect(0,480,world.w,2);x.fillRect(0,532,world.w,2);
- for(let px=0;px<world.w;px+=60){x.fillStyle='#8c9275';x.globalAlpha=.3;x.fillRect(px,505,27,2);}x.globalAlpha=1;return c;
-}
+function buildTerrainCache(){const c=document.createElement('canvas');c.width=world.w;c.height=world.h;const x=c.getContext('2d');x.fillStyle='#4d6446';x.fillRect(0,0,world.w,world.h);for(let i=0;i<180;i++){const px=(i*197.3)%world.w,py=(i*113.7)%world.h;x.globalAlpha=.10+((i*7)%5)*.02;x.fillStyle=i%3?'#2a3e2d':'#86976c';x.beginPath();x.ellipse(px,py,18+(i%11)*3,7+(i%7)*2,i*.7,0,TAU);x.fill()}x.globalAlpha=1;for(let px=0;px<world.w;px+=40)for(let py=0;py<world.h;py+=40){const n=Math.sin(px*12.989+py*78.233)*43758.5453,v=n-Math.floor(n);x.fillStyle=v>.5?'#5f7653':'#455a3f';x.globalAlpha=.18;x.fillRect(px+v*18,py+v*18,2+v*4,2+v*4)}x.globalAlpha=1;x.fillStyle='#4a5548';x.fillRect(0,480,world.w,54);x.fillStyle='#68715c';x.fillRect(0,480,world.w,2);x.fillRect(0,532,world.w,2);for(let px=0;px<world.w;px+=60){x.fillStyle='#8c9275';x.globalAlpha=.3;x.fillRect(px,505,27,2)}x.globalAlpha=1;return c}
 function drawBattleProps(targetCtx=ctx,propList=obstacles){
  const c=targetCtx;
  // Multiplayer supplies its own synchronized obstacle renderer after this hook.
@@ -337,46 +328,25 @@ function update(dt){elapsed+=dt;const ix=moveInput.x+(keys.KeyD||keys.ArrowRight
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt;if(p.life<=0)particles.splice(i,1)}shake=Math.max(0,shake-dt*22);
 }
 function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);
-for(const o of obstacles){
- const type=String(o.type||'').toLowerCase();
- const mapped={
-  bunker:'bunker',fortification:'bunker',
-  crate:'crate',
-  rock:'ruins',ruin:'ruins',ruins:'ruins',
-  sandbag:'sandbag',sandbags:'sandbag',
-  barrel:'barrel',oilbarrel:'barrel',
-  hedgehog:'hedgehog',antitank:'hedgehog',
-  crater:'crater',shellhole:'crater'
- };
- const id=mapped[type]||(window.SFAssets?.get(type)?type:'sandbag');
- const spriteMeta=window.SFAssets?.get(id);
- const w=Math.max(48,Math.max(o.w||0,o.h||0)*1.2);
- const h=w/1.5;
- const anchorX=o.x+(o.w/2);
- const anchorY=o.y+o.h;
- // drawSprite positions the registered anchor at (x,y); offset its input
- // so the sprite's bottom edge lands on the obstacle's bottom-center.
- const spriteAnchorY=spriteMeta?.anchor?.y??.78;
- const spriteY=anchorY-h*(1-spriteAnchorY);
- const drawn=drawSprite(id,anchorX,spriteY,w,h,{ctx,shadow:id!=='crater'});
- if(!drawn){
-  ctx.save();
-  ctx.fillStyle='rgba(0,0,0,.42)';
-  ctx.fillRect((o.x||0)+6,(o.y||0)+8,o.w||w,o.h||h);
-  ctx.fillStyle=id==='ruins'?'#596056':id==='crate'?'#806447':id==='barrel'?'#62584a':id==='crater'?'#292d29':id==='hedgehog'?'#4b514b':id==='bunker'?'#39463b':'#68715c';
-  ctx.fillRect(o.x||0,o.y||0,o.w||w,o.h||h);
-  ctx.fillStyle='rgba(190,200,175,.24)';
-  ctx.fillRect((o.x||0)+5,(o.y||0)+5,Math.max(0,(o.w||w)-10),5);
-  ctx.strokeStyle='rgba(154,165,138,.34)';
-  ctx.strokeRect(o.x||0,o.y||0,o.w||w,o.h||h);
-  if(id==='bunker'){
-   ctx.fillStyle='#242e27';
-   for(let bx=(o.x||0)+12;bx<(o.x||0)+(o.w||w)-5;bx+=22)ctx.fillRect(bx,(o.y||0)+(o.h||h)/2-4,12,8);
-  }
-  ctx.restore();
+ // V0.8 原始场景装饰物：固定位置的沙袋、掩体、废墟与箱子。
+ if(!window.SFMultiplayer?.inMatch&&tankAtlas.complete&&tankAtlas.naturalWidth){
+  const props=[[8,320,340,160,112],[9,1040,340,170,115],[10,590,820,125,88],[11,1270,450,100,82]];
+  for(const [i,x,y,w,h] of props){const sx=(i%4)*384,sy=Math.floor(i/4)*256;ctx.drawImage(tankAtlas,sx,sy,384,256,x,y,w,h);}
  }
-}
-for(const item of pickups)if(item.active)drawPickup(item,elapsed);if(player){for(const e of enemies)drawTank(e,true);drawTank(player,false)}for(const b of bullets){ctx.strokeStyle=b.owner==='enemy'?'#ff956a99':'#f5e7a199';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px??b.x,b.py??b.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=b.owner==='enemy'?'#ff956a':'#f5e7a1';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,4,0,TAU);ctx.fill();ctx.shadowBlur=0}for(const p of particles){if(p.ring){const t=1-p.life/p.max;ctx.globalAlpha=(1-t)*.6;ctx.strokeStyle=p.color;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.arc(p.x,p.y,p.size*t,0,TAU);ctx.stroke()}else{ctx.globalAlpha=clamp(p.life/(p.max||.75),0,1)*(p.smoke?.55:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.smoke?1.25:1),0,TAU);ctx.fill()}}ctx.globalAlpha=1;ctx.restore();if(player&&player.hp/player.maxHp<.35){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(30,0,0,0)');g.addColorStop(1,`rgba(65,8,5,${.48*(1-player.hp/player.maxHp/.35)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
+ // V0.8 原始横向道路绘制。
+ ctx.fillStyle='#4a5548';ctx.fillRect(0,480,world.w,54);
+ ctx.fillStyle='#68715c';ctx.fillRect(0,480,world.w,2);ctx.fillRect(0,532,world.w,2);
+ for(let x=0;x<world.w;x+=60){ctx.fillStyle='#8c9275';ctx.globalAlpha=.3;ctx.fillRect(x,505,27,2)}ctx.globalAlpha=1;
+ // V0.8 原始障碍物外观；碰撞矩形和障碍物数据不作改动。
+ for(const o of obstacles){
+  ctx.fillStyle='#11181188';ctx.fillRect(o.x+6,o.y+8,o.w,o.h);
+  ctx.fillStyle=o.type==='rock'?'#596056':o.type==='crate'?'#806447':'#39463b';
+  ctx.fillRect(o.x,o.y,o.w,o.h);
+  ctx.fillStyle='#758071';ctx.globalAlpha=.35;ctx.fillRect(o.x+5,o.y+5,o.w-10,5);ctx.globalAlpha=1;
+  ctx.strokeStyle='#9aa58a55';ctx.strokeRect(o.x,o.y,o.w,o.h);
+  if(o.type==='bunker'){ctx.fillStyle='#242e27';for(let x=o.x+12;x<o.x+o.w-5;x+=22)ctx.fillRect(x,o.y+o.h/2-4,12,8)}
+ }
+ for(const item of pickups)if(item.active)drawPickup(item,elapsed);if(player){for(const e of enemies)drawTank(e,true);drawTank(player,false)}for(const b of bullets){ctx.strokeStyle=b.owner==='enemy'?'#ff956a99':'#f5e7a199';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px??b.x,b.py??b.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=b.owner==='enemy'?'#ff956a':'#f5e7a1';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,4,0,TAU);ctx.fill();ctx.shadowBlur=0}for(const p of particles){if(p.ring){const t=1-p.life/p.max;ctx.globalAlpha=(1-t)*.6;ctx.strokeStyle=p.color;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.arc(p.x,p.y,p.size*t,0,TAU);ctx.stroke()}else{ctx.globalAlpha=clamp(p.life/(p.max||.75),0,1)*(p.smoke?.55:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.smoke?1.25:1),0,TAU);ctx.fill()}}ctx.globalAlpha=1;ctx.restore();if(player&&player.hp/player.maxHp<.35){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(30,0,0,0)');g.addColorStop(1,`rgba(65,8,5,${.48*(1-player.hp/player.maxHp/.35)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
 let debugStatusLastUpdate=0;
 function loop(now){
  if(!running||paused){updateRuntimeStatus('loop stopped');return;}
