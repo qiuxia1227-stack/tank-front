@@ -116,97 +116,8 @@ function findPath(startX,startY,goalX,goalY){
  }
  if(!found)return [];let k=key(g.x,g.y),path=[];while(k!==key(s.x,s.y)){const x=k%cols,y=Math.floor(k/cols);path.push({x:x*GRID+GRID/2,y:y*GRID+GRID/2});const prev=came.get(k);if(prev===undefined)break;k=prev}return path.reverse();
 }
-function findCover(e){let best=null,bestScore=Infinity;for(const o of obstacles){const cx=o.x+o.w/2,cy=o.y+o.h/2,away=angle(player,{x:cx,y:cy});for(const side of [-1,1]){const x=cx+Math.cos(away+side*Math.PI/2)*(Math.max(o.w,o.h)/2+38),y=cy+Math.sin(away+side*Math.PI/2)*(Math.max(o.w,o.h)/2+38);if(blocked(x,y,20))continue;const d=Math.hypot(x-e.x,y-e.y),pd=Math.hypot(x-player.x,y-player.y);if(pd<145||pd>330)continue;if(clearShot({x,y},player)&&!clearShot({x:e.x,y:e.y},player))continue;const score=d+Math.abs(pd-225)*.35;if(score<bestScore){bestScore=score;best={x,y}}}}return best}
-function lineBlocked(x1,y1,x2,y2){const n=Math.ceil(Math.hypot(x2-x1,y2-y1)/12);for(let i=1;i<n;i++){const x=x1+(x2-x1)*i/n,y=y1+(y2-y1)*i/n;if(obstacles.some(o=>x>o.x-4&&x<o.x+o.w+4&&y>o.y-4&&y<o.y+o.h+4))return true}return false}
-
-const aiTrace=window.__SF_AI_TRACE={scout:[],assault:[],heavy:[],tactical:[]};let traceClock=0;
-function syncHpUi(){const pct=Math.max(0,Math.min(100,player.hp/player.maxHp*100));ui.hp.textContent=Math.round(pct)+'%';ui.hpBar.style.width=pct+'%';}
-function update(dt){elapsed+=dt;traceClock+=dt;if(traceClock>=1){traceClock=0;for(const e of enemies){if(aiTrace[e.role])aiTrace[e.role].push({t:Math.round(elapsed),x:Math.round(e.x),y:Math.round(e.y)});}}const ix=moveInput.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=moveInput.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const ml=Math.hypot(ix,iy);if(ml>.08){trackClock-=dt;if(trackClock<=0){window.SFAudio.track();trackClock=.32;}const dx=ix/ml,dy=iy/ml;const desiredHull=Math.atan2(dy,dx);player.angle+=norm(desiredHull-player.angle)*Math.min(1,dt*11);moveTank(player,dx*player.speed*(player.buffs?.speed>0?1.45:1)*dt,dy*player.speed*(player.buffs?.speed>0?1.45:1)*dt,19)}
- if(aimInput.x||aimInput.y){player.turret=Math.atan2(aimInput.y,aimInput.x)}else if(pointer.active){const p=screenToWorld(pointer.x,pointer.y);player.turret=angle(player,p)}else if(!player.turret)player.turret=player.angle;
- player.fireCd-=dt;player.inv=Math.max(0,player.inv-dt);window.updateBuffs(player,dt);player.muzzle=Math.max(0,(player.muzzle||0)-dt);if((fireHeld||pointer.down||keys.Space)&&player.fireCd<=0){shoot(player);player.fireCd=.24}
- for(const e of enemies){
-  e.fireCd-=dt;e.flash=Math.max(0,e.flash-dt);e.muzzle=Math.max(0,(e.muzzle||0)-dt);e.pathTimer=(e.pathTimer||0)-dt;
-  const d=dist(e,player),a=angle(e,player),visible=clearShot(e,player);
-  const thinkScout=(e,dt)=>{
-   const desired=265,radial=d<desired-35?1:d>desired+45?-1:0;
-   const tangent=e.orbitDir||1;
-   const goal={x:player.x+Math.cos(a+Math.PI)*radial*150+Math.cos(a+tangent*Math.PI/2)*190,
-               y:player.y+Math.sin(a+Math.PI)*radial*150+Math.sin(a+tangent*Math.PI/2)*190};
-   if(e.think<=0){e.think=1.1;if(Math.random()<.22)e.orbitDir*=-1;}
-   if(d>205&&d<430&&visible&&e.fireCd<=0){shoot(e,true);e.fireCd=e.fireRate;}
-   return goal;
-  };
-  const thinkAssault=(e,dt)=>({x:player.x,y:player.y});
-  const thinkHeavy=(e,dt)=>{
-   const band=310,radial=d>band+35?1:d<band-35?0:-.12;
-   return {x:player.x+Math.cos(a+Math.PI)*radial*160,y:player.y+Math.sin(a+Math.PI)*radial*160};
-  };
-  const thinkTactical=(e,dt)=>{
-   if(!visible){
-    if(!e.coverGoal||e.coverRefresh<=0||Math.hypot(e.x-e.coverGoal.x,e.y-e.coverGoal.y)<30){
-     e.coverGoal=findCover(e)||{x:player.x+Math.cos(a+Math.PI)*250,y:player.y+Math.sin(a+Math.PI)*250};
-     e.coverRefresh=1.8;
-    }
-    return e.coverGoal;
-   }
-   e.coverGoal=null;
-   const flank=a+(e.orbitDir||1)*1.15;
-   return {x:player.x+Math.cos(flank)*205,y:player.y+Math.sin(flank)*205};
-  };
-  if(e.role==='tactical')e.coverRefresh=(e.coverRefresh||0)-dt;
-  let goal;
-  if(e.role==='scout')goal=thinkScout(e,dt);
-  else if(e.role==='assault')goal=thinkAssault(e,dt);
-  else if(e.role==='heavy')goal=thinkHeavy(e,dt);
-  else goal=thinkTactical(e,dt);
-  if(e.boss){goal={x:player.x+Math.cos(a+Math.PI)*125,y:player.y+Math.sin(a+Math.PI)*125};}
-  if(e.pathTimer<=0||!e.path||!e.path.length){
-   e.path=findPath(e.x,e.y,goal.x,goal.y);e.pathTimer=e.role==='tactical'?.42:.55;
-  }
-  let target=e.path&&e.path[0];
-  if(target&&Math.hypot(target.x-e.x,target.y-e.y)<20){e.path.shift();target=e.path[0]}
-  const moveAngle=target?angle(e,target):a+(e.role==='scout'?e.orbitDir*Math.PI/2:0);
-  if(target){moveTank(e,Math.cos(moveAngle)*e.speed*dt,Math.sin(moveAngle)*e.speed*dt,18);e.angle+=norm(moveAngle-e.angle)*Math.min(1,dt*8)}
-  e.turret=a;
-  const canFire=e.role==='scout'?d>205&&d<430:e.role==='heavy'?d<520:e.role==='tactical'?visible&&d<590:d<650;
-  if(canFire&&visible&&e.fireCd<=0){shoot(e,true);e.fireCd=e.fireRate;}
- }
- for(let i=bullets.length-1;i>=0;i--){
-  const b=bullets[i];b.px=b.x;b.py=b.y;
-  const travel=Math.hypot(b.vx*dt,b.vy*dt),steps=Math.max(1,Math.ceil(travel/5));
-  let removed=false;
-  for(let step=0;step<steps&&!removed;step++){
-   b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;
-   if(b.x<0||b.y<0||b.x>world.w||b.y>world.h){removed=true;break;}
-   const obstacle=obstacles.find(o=>circleRect(b.x,b.y,4,o));
-   if(obstacle){
-    if(obstacle.type==='crate'){
-     obstacle.hp--;
-     if(obstacle.hp<=0){burst(obstacle.x+obstacle.w/2,obstacle.y+obstacle.h/2,'#c99b61',18);obstacles.splice(obstacles.indexOf(obstacle),1);}
-     else burst(b.x,b.y,'#c99b61',5);
-    }else burst(b.x,b.y,'#b9a98b',4);
-    removed=true;break;
-   }
-   if(b.owner==='player'){
-    const hitIndex=enemies.findIndex(e=>Math.hypot(e.x-b.x,e.y-b.y)<(e.boss?38:22));
-    if(hitIndex>=0){
-     const e=enemies[hitIndex];e.hp-=b.damage;e.flash=.12;window.SFAudio.hit();burst(b.x,b.y,'#ffb16b',8);removed=true;
-     if(e.hp<=0){
-      if(e.boss){saveAchievement('boss_kill');renderAchievements();}
-      window.SFAudio.explosion();burst(e.x,e.y,e.boss?'#f5c46a':'#e97843',e.boss?65:28);shockwave(e.x,e.y,e.boss?70:40,e.boss?'#f5c46a':'#ff9d52');enemies.splice(hitIndex,1);kills++;
-      ui.kills.textContent=String(kills).padStart(2,'0');
-      if(enemies.length===0){finish(true);}
-     }
-    }
-   }else if(Math.hypot(player.x-b.x,player.y-b.y)<23){
-    if(player.inv<=0){player.flash=.12;const guarded=(player.buffs?.shield||0)>0;player.hp=Math.max(0,player.hp-(guarded?0:(b.damage||12)));player.inv=.5;shake=8;burst(b.x,b.y,'#ff7954',10);syncHpUi();if(player.hp<=0)finish(false);}
-    removed=true;
-   }
-  }
-  b.life-=dt;if(b.life<=0)removed=true;
-  if(removed)bullets.splice(i,1);
- }
- for(const item of pickups){
+function findCover(e){let best=null,bestScore=Infinity;for(const o of obstacles){ctx.fillStyle='#11181188';ctx.fillRect(o.x+6,o.y+8,o.w,o.h);ctx.fillStyle=o.type==='rock'?'#596056':o.type==='crate'?'#806447':'#39463b';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#758071';ctx.globalAlpha=.35;ctx.fillRect(o.x+5,o.y+5,o.w-10,5);ctx.globalAlpha=1;ctx.strokeStyle='#9aa58a55';ctx.strokeRect(o.x,o.y,o.w,o.h);if(o.type==='bunker'){ctx.fillStyle='#242e27';for(let px=o.x+12;px<o.x+o.w-5;px+=22)ctx.fillRect(px,o.y+o.h/2-4,12,8);}}
+for(const item of pickups){
   if(item.active&&dist(player,item)<27){
    item.active=false;window.applyPickup(player,item.type);window.SFAudio.pickup();
    burst(item.x,item.y,'#bde978',12);
@@ -251,32 +162,15 @@ function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 let terrainCache=null;
 function buildTerrainCache(){
  const c=document.createElement('canvas');c.width=world.w;c.height=world.h;
- const x=c.getContext('2d',{alpha:false});x.fillStyle='#4b5940';x.fillRect(0,0,world.w,world.h);
- // Soil/grass base mottling: deterministic so each level is stable.
- for(let i=0;i<520;i++){const px=(i*197.31)%world.w,py=(i*113.73)%world.h,seed=(Math.sin(i*91.7)*43758.5453)%1,v=Math.abs(seed);
-  x.globalAlpha=.08+v*.14;x.fillStyle=i%3?'#263b2b':'#a0a174';x.beginPath();x.ellipse(px,py,16+v*42,7+v*22,(i%17)*.19,0,TAU);x.fill();}
+ const x=c.getContext('2d',{alpha:false});
+ x.fillStyle='#536b4c';x.fillRect(0,0,world.w,world.h);
+ for(let i=0;i<260;i++){const px=(i*197.3)%world.w,py=(i*113.7)%world.h;x.fillStyle=i%3?'#273b2c':'#82906a';x.globalAlpha=.12;x.beginPath();x.ellipse(px,py,5+(i%7),2+(i%4),i*.7,0,TAU);x.fill();}
  x.globalAlpha=1;
- for(let i=0;i<1100;i++){const px=(i*83.17)%world.w,py=(i*47.91)%world.h,v=Math.abs(Math.sin(i*12.989)*43758.5453)%1;x.globalAlpha=.12;x.fillStyle=i%2?'#b3aa82':'#1e2a20';x.fillRect(px,py,1+v*4,1+v*3);}
- x.globalAlpha=1;
- // Main worn road and shoulders.
- x.fillStyle='#4a4b40';x.fillRect(0,474,world.w,70);x.fillStyle='#626050';x.fillRect(0,480,world.w,58);x.fillStyle='#77715a';x.fillRect(0,480,world.w,3);x.fillRect(0,535,world.w,3);
- for(let px=0;px<world.w;px+=92){x.fillStyle='rgba(25,27,22,.35)';x.fillRect(px+5,488,40,2);x.fillRect(px+35,522,33,2);x.fillStyle='rgba(180,163,119,.20)';x.fillRect(px+20,505,18,2);}
- // Ruts and broken asphalt.
- x.strokeStyle='rgba(25,29,24,.32)';x.lineWidth=5;for(let py of [492,526]){x.beginPath();x.moveTo(0,py);x.bezierCurveTo(430,py-8,970,py+9,1500,py-2);x.stroke();}
- for(let i=0;i<65;i++){const px=(i*137.9)%world.w,py=476+((i*53.7)%68),v=i%3;x.fillStyle=v?'rgba(28,31,26,.38)':'rgba(176,161,120,.32)';x.beginPath();x.ellipse(px,py,4+(i%7)*2,2+(i%4),i*.4,0,TAU);x.fill();}
- // Craters, scorch marks and scattered rubble away from center spawn.
- for(let i=0;i<22;i++){const px=90+(i*211)%1320,py=90+(i*137)%820;if(Math.abs(py-505)<95)continue;
-  x.fillStyle='rgba(22,24,20,.28)';x.beginPath();x.ellipse(px,py,18+(i%4)*5,10+(i%3)*4,.3,0,TAU);x.fill();
-  x.strokeStyle='rgba(145,132,100,.24)';x.lineWidth=3;x.beginPath();x.ellipse(px,py,13+(i%4)*5,7+(i%3)*3,.3,0,TAU);x.stroke();}
- // Soft edge vignette to hide the hard map boundary.
- const g=x.createRadialGradient(world.w/2,world.h/2,world.h*.24,world.w/2,world.h/2,world.w*.67);
- g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(12,17,13,.48)');x.fillStyle=g;x.fillRect(0,0,world.w,world.h);
- x.globalAlpha=1;return c;
+ for(let px=0;px<world.w;px+=48)for(let py=0;py<world.h;py+=48){const n=Math.sin(px*12.989+py*78.233)*43758.5453,v=n-Math.floor(n);x.fillStyle=v>.5?'#5a704f':'#4e6548';x.globalAlpha=.22;x.fillRect(px+v*20,py+v*20,2+v*5,2+v*5);}
+ x.globalAlpha=1;x.fillStyle='#4a5548';x.fillRect(0,480,world.w,54);x.fillStyle='#68715c';x.fillRect(0,480,world.w,2);x.fillRect(0,532,world.w,2);
+ for(let px=0;px<world.w;px+=60){x.fillStyle='#8c9275';x.globalAlpha=.3;x.fillRect(px,505,27,2);}x.globalAlpha=1;return c;
 }
-function drawBattleProps(targetCtx=ctx){
- const props=[['sandbag',300,340,150,92],['bunker',1060,330,164,110],['crate',560,760,92,70],['barrel',1250,700,74,66],['ruins',190,760,176,126],['hedgehog',760,260,112,76],['crater',1180,190,118,74],['crate',900,820,86,66]];
- for(const [id,x,y,w,h] of props)drawSprite(id,x,y,w,h,{shadowY:10,ctx:targetCtx});
-}
+function drawBattleProps(targetCtx=ctx){return targetCtx;}
 function drawPickup(item,time=0,targetCtx=ctx){
  const c=targetCtx,color=({heal:'#79d88a',shield:'#70cfff',damage:'#ffb65b',speed:'#b6e66b'})[item.type]||'#b9e978';
  c.save();c.translate(item.x,item.y);const pulse=1+Math.sin(time*4)*.08;
@@ -287,7 +181,7 @@ function drawPickup(item,time=0,targetCtx=ctx){
   c.save();c.translate(item.x,item.y);c.fillStyle=color;c.font='bold 20px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(({heal:'+',shield:'◇',damage:'✦',speed:'»'})[item.type]||'•',0,0);c.restore();
  }
 }
-function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);drawBattleProps();
+function draw(){ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/600);cam.scale=scale;const viewW=W/scale,viewH=H/scale;cam.x=clamp(player?player.x-viewW/2:world.w/2-viewW/2,0,world.w-viewW);cam.y=clamp(player?player.y-viewH/2:world.h/2-viewH/2,0,world.h-viewH);ctx.save();ctx.scale(scale,scale);if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);ctx.translate(-cam.x,-cam.y);if(!terrainCache)terrainCache=buildTerrainCache();ctx.drawImage(terrainCache,0,0);
  for(const o of obstacles){const id=({rock:'ruins',crate:'crate',bunker:'bunker',sandbag:'sandbag',barricade:'hedgehog',barrel:'barrel'})[o.type]||'ruins';drawSprite(id,o.x+o.w/2,o.y+o.h*.72,Math.max(70,o.w*1.35),Math.max(48,o.h*1.55),{shadowY:8});}
  for(const item of pickups)if(item.active)drawPickup(item,elapsed);
  if(player){for(const e of enemies)drawTank(e,true);drawTank(player,false)}for(const b of bullets){ctx.strokeStyle=b.owner==='enemy'?'#ff956a99':'#f5e7a199';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px??b.x,b.py??b.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.fillStyle=b.owner==='enemy'?'#ff956a':'#f5e7a1';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,4,0,TAU);ctx.fill();ctx.shadowBlur=0}for(const p of particles){if(p.ring){const t=1-p.life/p.max;ctx.globalAlpha=(1-t)*.6;ctx.strokeStyle=p.color;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.arc(p.x,p.y,p.size*t,0,TAU);ctx.stroke()}else{ctx.globalAlpha=clamp(p.life/(p.max||.75),0,1)*(p.smoke?.55:1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(p.smoke?1.25:1),0,TAU);ctx.fill()}}ctx.globalAlpha=1;ctx.restore();if(player&&player.hp/player.maxHp<.35){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(0,'rgba(30,0,0,0)');g.addColorStop(1,`rgba(65,8,5,${.48*(1-player.hp/player.maxHp/.35)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
