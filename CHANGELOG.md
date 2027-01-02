@@ -81,3 +81,10 @@
 - Multiplayer battle props are drawn only in co-op, not PvP.
 - Updated campaign list scrolling and two-column layout for ten missions.
 - No server-side logic or existing test logic was changed.
+
+
+## v0.10.0-visual-preview.1 — battlefield visual foundation
+- Reworked the cached battlefield ground with layered soil/grass variation, worn intersecting roads, shell craters, tank-track impressions, scrub and debris marks.
+- Expanded the decorative battlefield composition to use all eight environmental atlas cells, with grounded shadows and varied rotations/scales.
+- Preserved the existing mission data, movement, combat, campaign progression, and multiplayer code paths.
+- This is the first visual foundation pass, not a complete isometric conversion or final promotional-art match. Tank sprite replacement, perspective-aware scene composition, and live device QA remain follow-up work.
